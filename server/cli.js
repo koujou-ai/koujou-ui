@@ -224,7 +224,11 @@ async function main(argv) {
     case "workspace": if (rest.length) save(WS, rest.map(expand)); return console.log(workspaces().join("\n"));
     case "serve": mkdirSync(STATE, { recursive: true }); writeFileSync(PIDF, `${process.pid} ${port}`); serve(port); return;
     case "tui": return tui(rest.find((a) => a !== "--once"), rest.includes("--once"));
-    case "install": return console.log(install(port));
+    case "install": {
+      const said = install(port);
+      for (let i = 0; i < 50 && !running(); i++) await new Promise((r) => setTimeout(r, 100));
+      return console.log(running() ? said : said + "\n(not answering yet; see " + join(STATE, "board.log") + ")");
+    }
     case "uninstall": return console.log(uninstall());
     case "start": {
       const r = running();
