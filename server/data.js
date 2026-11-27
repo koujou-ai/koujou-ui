@@ -19,7 +19,7 @@ const ts = (v) => { const t = Date.parse(v ?? ""); return Number.isNaN(t) ? null
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 export function exportIssues(path) {
-  const dir = mkdtempSync(join(tmpdir(), "sfui-"));
+  const dir = mkdtempSync(join(tmpdir(), "koujou-ui-"));
   const file = join(dir, "issues.jsonl");
   try {
     execFileSync("bd", ["export", "-o", file], { cwd: path, stdio: ["ignore", "ignore", "pipe"], timeout: 60_000 });

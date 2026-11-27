@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// software-factory-ui: a live kanban of every beads project on this machine.
-//   software-factory-ui start|stop|status [--port N]   run it in the background (default port 8787)
-//   software-factory-ui install|uninstall              keep it always running (macOS LaunchAgent, Linux systemd user unit)
-//   software-factory-ui tui [<project>] [--once]       the same columns in the terminal, refreshing every 5 seconds
-//   software-factory-ui add <path>... | remove <path> | list | workspace [<dir>...]
-//   software-factory-ui serve [--port N]               run in the foreground
+// koujou-ui: a live kanban of every beads project on this machine.
+//   koujou-ui start|stop|status [--port N]   run it in the background (default port 8787)
+//   koujou-ui install|uninstall              keep it always running (macOS LaunchAgent, Linux systemd user unit)
+//   koujou-ui tui [<project>] [--once]       the same columns in the terminal, refreshing every 5 seconds
+//   koujou-ui add <path>... | remove <path> | list | workspace [<dir>...]
+//   koujou-ui serve [--port N]               run in the foreground
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -163,7 +163,7 @@ function install(port) {
   } else if (platform() === "linux") {
     const unit = join(homedir(), ".config/systemd/user/koujou-board.service");
     mkdirSync(dirname(unit), { recursive: true });
-    writeFileSync(unit, `[Unit]\nDescription=software-factory-ui board\n[Service]\nEnvironment=PATH=${process.env.PATH}\nEnvironment=KOUJOU_STATE=${STATE}\nExecStart=${node} ${me} serve --port ${port}\nRestart=always\n[Install]\nWantedBy=default.target\n`);
+    writeFileSync(unit, `[Unit]\nDescription=koujou-ui board\n[Service]\nEnvironment=PATH=${process.env.PATH}\nEnvironment=KOUJOU_STATE=${STATE}\nExecStart=${node} ${me} serve --port ${port}\nRestart=always\n[Install]\nWantedBy=default.target\n`);
     execFileSync("systemctl", ["--user", "daemon-reload"]);
     execFileSync("systemctl", ["--user", "enable", "--now", "koujou-board.service"]);
   } else {
@@ -239,7 +239,7 @@ async function main(argv) {
       spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", "--port", String(port)],
             { detached: true, stdio: ["ignore", log, log], env: process.env }).unref();
       for (let i = 0; i < 30 && !running(); i++) await new Promise((r) => setTimeout(r, 100));
-      return console.log(`board: http://127.0.0.1:${port}  (${projects().length} project(s); stop with: software-factory-ui stop)`);
+      return console.log(`board: http://127.0.0.1:${port}  (${projects().length} project(s); stop with: koujou-ui stop)`);
     }
     case "stop": return console.log(stop() ? "board stopped" : "board not running");
     case "status": { const r = running(); return console.log(r ? `board running: http://127.0.0.1:${r.port}` : "board not running (start, or install to keep it always running)"); }

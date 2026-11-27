@@ -1,4 +1,4 @@
-# software-factory-ui
+# koujou-ui
 
 A live kanban of every [beads](https://github.com/steveyegge/beads) project on your machine, in the browser or the terminal. Built for the [koujou software factory](https://github.com/rummykhan/koujou), and works with any beads tracker.
 
@@ -21,21 +21,21 @@ Stuck work and anything waiting on you is flagged on its card and listed at the 
 Needs Node 18+ and `bd` on the PATH.
 
 ```bash
-git clone https://github.com/rummykhan/software-factory-ui && cd software-factory-ui
-npm install -g .                   # puts `software-factory-ui` and `sfui` on your PATH; no build, no dependencies
+git clone https://github.com/rummykhan/koujou-ui && cd koujou-ui
+npm install -g .                   # puts `koujou-ui` on your PATH; no build, no dependencies
 # or run it in place, without installing: node server/cli.js start
 
-software-factory-ui start          # http://127.0.0.1:8787, in the background (also: sfui start)
-software-factory-ui install        # keep it always running: a macOS LaunchAgent or a Linux systemd user unit
-software-factory-ui tui            # the same board in the terminal, refreshing every 5 seconds
+koujou-ui start          # http://127.0.0.1:8787, in the background
+koujou-ui install        # keep it always running: a macOS LaunchAgent or a Linux systemd user unit
+koujou-ui tui            # the same board in the terminal, refreshing every 5 seconds
 ```
 
 Add projects from the page (**Projects…** lists every folder with a `.beads/` under your workspace folders, three levels deep) or from the shell:
 
 ```bash
-software-factory-ui add ~/code/app ~/code/api
-software-factory-ui workspace ~/code      # where the page looks for projects
-software-factory-ui list | remove <path> | status | stop | uninstall
+koujou-ui add ~/code/app ~/code/api
+koujou-ui workspace ~/code      # where the page looks for projects
+koujou-ui list | remove <path> | status | stop | uninstall
 ```
 
 `--port N` (or `KOUJOU_BOARD_PORT`) changes the port. The list of projects is kept in `~/.koujou/projects` (`KOUJOU_STATE` moves it), the same file `koujou init` adds to.

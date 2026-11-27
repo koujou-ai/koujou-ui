@@ -8,7 +8,7 @@ import { join } from "node:path";
 let hasBd = true;
 try { execFileSync("bd", ["version"], { stdio: "ignore" }); } catch { hasBd = false; }
 
-const work = mkdtempSync(join(tmpdir(), "sfui-test-"));
+const work = mkdtempSync(join(tmpdir(), "koujou-ui-test-"));
 process.env.KOUJOU_STATE = join(work, "state");
 const proj = join(work, "ws", "demo");
 let server, base, epic;

@@ -1,12 +1,20 @@
 {
-  "name": "software-factory-ui",
+  "name": "koujou-ui",
   "version": "0.1.0",
   "description": "A live kanban of every beads project on your machine: backlog, active, in progress, code review, merged, deployed, closed. Built for the koujou software factory; works with any beads tracker.",
   "license": "MIT",
   "type": "module",
-  "bin": { "software-factory-ui": "server/cli.js", "sfui": "server/cli.js" },
-  "files": ["server", "dist", "README.md"],
-  "engines": { "node": ">=18" },
+  "bin": {
+    "koujou-ui": "server/cli.js"
+  },
+  "files": [
+    "server",
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
