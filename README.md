@@ -21,7 +21,9 @@ Stuck work and anything waiting on you is flagged on its card and listed at the 
 Needs Node 18+ and `bd` on the PATH.
 
 ```bash
-npm install -g github:rummykhan/software-factory-ui   # or clone, then: npm install && npm link
+git clone https://github.com/rummykhan/software-factory-ui && cd software-factory-ui
+npm install -g .                   # puts `software-factory-ui` and `sfui` on your PATH; no build, no dependencies
+# or run it in place, without installing: node server/cli.js start
 
 software-factory-ui start          # http://127.0.0.1:8787, in the background (also: sfui start)
 software-factory-ui install        # keep it always running: a macOS LaunchAgent or a Linux systemd user unit
