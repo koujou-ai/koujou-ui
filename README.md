@@ -41,13 +41,13 @@ software-factory-ui list | remove <path> | status | stop | uninstall
 ## How it works
 
 - `server/`: Node with no dependencies. It reads each project with one `bd export`, sorts the issues into columns (`server/data.js`) and serves the page and `/data.json` on 127.0.0.1 only. The page polls every 5 seconds.
-- `web/`: a small React app built with Vite into `dist/`.
+- `web/`: a small React app built with Vite into `dist/`. `dist/` is committed, so installing from git needs no build step: run `npm run build` and commit it with any change under `web/`.
 - It only reads beads. The page can change the list of projects; those requests need a custom header, so another website cannot make them.
 
 ## Develop
 
 ```bash
-npm install            # also builds dist/
+npm install
 npm run dev            # Vite on :5173, proxying to a board on :8787
 npm test               # column rules, budget, live agents, and the server against a real beads project
 ```

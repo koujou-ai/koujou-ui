@@ -10,7 +10,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "prepare": "vite build",
     "start": "node server/cli.js serve",
     "test": "node --test test/*.test.js"
   },
