@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { column, liveAgents, budget } from "../server/data.js";
+
+const running = { status: "in_progress" };
+
+test("an open task outside a running epic is backlog; inside one, active", () => {
+  assert.equal(column({ status: "open" }, null), "backlog");
+  assert.equal(column({ status: "open" }, { status: "open" }), "backlog");
+  assert.equal(column({ status: "open" }, running), "active");
+});
+
+test("a task moves through in progress, code review, merged, deployed, closed by its stamps", () => {
+  assert.equal(column({ status: "in_progress", metadata: {} }, running), "in_progress");
+  assert.equal(column({ status: "in_progress", metadata: { built_at: "2026-11-27T10:00:00Z" } }, running), "code_review");
+  assert.equal(column({ status: "in_progress", labels: ["factory:awaiting-merge"] }, running), "code_review");
+  assert.equal(column({ status: "in_progress", metadata: { pr_merged_at: "x" } }, running), "merged");
+  assert.equal(column({ status: "in_progress", metadata: { pr_merged_at: "x", deployed_at: "y" } }, running), "deployed");
+  assert.equal(column({ status: "closed", metadata: { deployed_at: "y" } }, running), "closed");
+});
+
+test("live agents: age, over the time box, and dropped once their stage is stamped", () => {
+  const now = Date.parse("2026-11-27T12:00:00Z");
+  const a = liveAgents({ agent_live: "reviewer@2026-11-27T11:15:00Z,builder@2026-11-27T11:50:00Z" }, now);
+  assert.deepEqual(a, [{ role: "reviewer", min: 45, over: true }, { role: "builder", min: 10, over: false }]);
+  assert.deepEqual(liveAgents({ agent_live: "builder@2026-11-27T11:00:00Z", built_at: "2026-11-27T11:30:00Z" }, now), []);
+});
+
+test("budget: three agents per task (at least ten), the user's raise wins, waiting time does not count", () => {
+  const now = Date.parse("2026-11-27T12:00:00Z");
+  const epic = { metadata: { claimed_at: "2026-11-27T06:00:00Z", agent_runs: 2, waited_s: 7200 } };
+  const kids = [{ issue_type: "task", metadata: { agent_runs: 3 } }, { issue_type: "task", metadata: {} }];
+  const b = budget("/nonexistent", epic, kids, now);
+  assert.deepEqual(b, { agents: 5, agentBudget: 10, hours: 4, hourBudget: 4, over: false });
+  const raised = budget("/nonexistent", { ...epic, metadata: { ...epic.metadata, agent_budget: 3 } }, kids, now);
+  assert.equal(raised.over, true);
+});
