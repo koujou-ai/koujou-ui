@@ -22,7 +22,7 @@ test("a task moves through in progress, code review, merged, deployed, closed by
 test("live agents: age, over the time box, and dropped once their stage is stamped", () => {
   const now = Date.parse("2026-11-27T12:00:00Z");
   const a = liveAgents({ agent_live: "reviewer@2026-11-27T11:15:00Z,builder@2026-11-27T11:50:00Z" }, now);
-  assert.deepEqual(a, [{ role: "reviewer", min: 45, over: true }, { role: "builder", min: 10, over: false }]);
+  assert.deepEqual(a, [{ role: "reviewer", min: 45, box: 30, over: true, since: "2026-11-27T11:15:00.000Z" }, { role: "builder", min: 10, box: 60, over: false, since: "2026-11-27T11:50:00.000Z" }]);
   assert.deepEqual(liveAgents({ agent_live: "builder@2026-11-27T11:00:00Z", built_at: "2026-11-27T11:30:00Z" }, now), []);
 });
 

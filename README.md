@@ -2,7 +2,7 @@
 
 <p align="center">
   A live board of every <a href="https://github.com/steveyegge/beads">beads</a> project on your machine:<br>
-  a kanban, a dependency tree and a what's-next queue, in the browser or the terminal.
+  a kanban, a dependency tree, a what's-next queue and who is working on what, in the browser or the terminal.
 </p>
 
 <p align="center">
@@ -35,6 +35,8 @@ Built for the [koujou software factory](https://github.com/koujou-ai/koujou) (*k
 **Next.** The queue: what is being worked on, then what is ready to start, numbered in the order it will be picked (priority, then id), then what is blocked and on what.
 
 <p align="center"><img alt="The queue: now, up next by priority, blocked" src="docs/screenshots/next.png" width="900"></p>
+
+**Agents.** Who is working right now: each agent the factory has started and not yet heard back from, with its role, the bead it is on, how long it has run against its time box, and each run's budget of agents and hours.
 
 **Details.** Click any card or row for the whole bead: fields, times, its epic, children and dependencies (each a click away, with Back to retrace your steps), the metadata koujou stamped on it, and its comments. Text is shown as Markdown, or Raw exactly as stored.
 

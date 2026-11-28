@@ -235,3 +235,22 @@ export const render = (text) => renderToString(<Markdown text={text} />);`);
     assert.doesNotMatch(html, /href="javascript:/, "a javascript: link was made clickable");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("kou-agents: Agents mode lists each live agent with its role, issue and time against its box, and each run's budget", async () => {
+  const render = await renderer();
+  const proj = { ...project, stats: { agents: 2 },
+    epics: project.epics.map((e) => (e.id === "d-ep1" ? { ...e, budget: { agents: 4, agentBudget: 12, hours: 1.5, hourBudget: 5, over: false } } : e)),
+    cards: project.cards.map((c) => (c.id === "d-b" ? { ...c, stage: "built", agents: [{ role: "builder", min: 75, box: 60, over: true }, { role: "reviewer", min: 5, box: 30, over: false }] } : c)) };
+  const html = render(proj, { ["mode:" + P]: "agents" });
+  assert.match(html, />Agents</);
+  assert.match(html, />Working now</);
+  const rows = ["builder", "reviewer"].map((r) => html.indexOf(">" + r + "<"));
+  assert.ok(rows[0] > 0 && rows[1] > rows[0], "agents missing, or not longest running first");
+  assert.match(html, /75m of 60m · over its time box/);
+  assert.match(html, /5m of 30m/);
+  assert.match(html, /Child B/);
+  assert.match(html, />built</);
+  assert.match(html, /4\/12 agents · 1\.5\/5h/);
+  assert.doesNotMatch(html, /role="tree"|Group by epic|Up next/);
+  assert.match(render(project, { ["mode:" + P]: "agents" }), /No agent is working on this project right now/);
+});
