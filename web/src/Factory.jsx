@@ -19,11 +19,11 @@ const MAP = [
   ".WWWWWWWWWWDDWWWWWWWWWW.",
   ".WWWWWWWWWWDDWWWWWWWWWW.",
 ];
-const FILL = { C: "#8c959f", S: "#ff80c8", R: "#424a53", W: "#6e7781", D: "#218bff" };
-const LIGHTS = ["#ffd33d", "#fb8f44", "#8dd6ff", "#5fed83", "#c297ff", "#ff80c8", "#424a53"];
-const SMOKE = ["#afb8c1", "#d0d7de", "#afb8c1", "#d0d7de", "#8dd6ff", "#c297ff", "#5fed83"];
+const FILL = { C: "#6e7781", S: "#e85aad", R: "#32383f", W: "#57606a", D: "#218bff" };
+const LIGHTS = ["#e3b341", "#e16f24", "#54aeff", "#3fb950", "#a475f9", "#e85aad", "#32383f"];
+const SMOKE = ["#8c959f", "#afb8c1", "#afb8c1", "#d0d7de", "#54aeff", "#a475f9", "#3fb950"];
 const STACKS = [{ cols: [3, 4], top: 0 }, { cols: [7, 8], top: 2 }];
-const RAIL = ["#218bff", "#2da44e", "#218bff", "#c297ff", "#ff80c8", "#1a7f37"];
+const RAIL = ["#0969da", "#2da44e", "#218bff", "#a475f9", "#e85aad", "#1a7f37"];
 const COLS = MAP[0].length, ROWS = MAP.length;
 const rnd = (n) => Math.floor(Math.random() * n);
 const pick = (list) => list[rnd(list.length)];
