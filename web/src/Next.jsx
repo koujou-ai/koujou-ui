@@ -1,10 +1,9 @@
 import { CounterLabel, Label, Text } from "@primer/react";
-import { STATUS_LABEL, statusColor } from "./theme.js";
+import { statusColor, typeLabel } from "./theme.js";
 import { STATUS_TITLES, Working, statusOf } from "./util.jsx";
 
 const muted = { color: "var(--fgColor-muted)" };
 const mono = { fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)", whiteSpace: "nowrap" };
-const TYPE_LABEL = { bug: "danger", feature: "accent" };
 const PRIORITY = ["severe", "attention", "accent", "secondary", "secondary"];
 
 function Row({ n, rank, epic, open }) {
@@ -19,7 +18,7 @@ function Row({ n, rank, epic, open }) {
       {n.agents > 0 && <Label variant="success">{`${n.agents} agent${n.agents === 1 ? "" : "s"}`}</Label>}
       {n.waits?.length > 0 && <Label variant="attention">{`waits on ${n.waits.join(", ")}`}</Label>}
       {epic && <Label variant="done">{epic}</Label>}
-      {n.type !== "task" && <Label variant={TYPE_LABEL[n.type] || "secondary"}>{n.type}</Label>}
+      {n.type !== "task" && <Label variant={typeLabel(n.type)}>{n.type}</Label>}
     </div>
   );
 }

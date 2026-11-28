@@ -4,7 +4,7 @@ import { ChevronDownIcon, ChevronRightIcon, ListOrderedIcon, ProjectIcon, Search
 import Issue from "./Issue.jsx";
 import Next from "./Next.jsx";
 import Tree from "./Tree.jsx";
-import { STATUS_LABEL, statusColor } from "./theme.js";
+import { STATUS_LABEL, statusColor, typeLabel } from "./theme.js";
 import { Agents, Budget, STATUSES, STATUS_TITLES, Working, fluid, statusOf, store } from "./util.jsx";
 
 const LIMIT = 40;
@@ -36,7 +36,7 @@ function IssueCard({ c, showEpic, open }) {
   const sub = held.length || tags.length || agents.length || c.stage || (c.epic && showEpic);
   return (
     <div {...opens(() => open(c.id))} className="kou-card kou-in" aria-label={`Open ${c.id}`} style={held.length ? { ...cardStyle, borderColor: "var(--borderColor-attention-emphasis)" } : cardStyle}>
-      <Head id={c.id} priority={c.priority} live={agents.length > 0 || statusOf(c) === "in_progress"} type={c.type && c.type !== "task" && <Label variant={c.type === "bug" ? "danger" : "secondary"}>{c.type}</Label>} />
+      <Head id={c.id} priority={c.priority} live={agents.length > 0 || statusOf(c) === "in_progress"} type={c.type && c.type !== "task" && <Label variant={typeLabel(c.type)}>{c.type}</Label>} />
       <div style={{ marginTop: 4, fontSize: 14 }}>{c.title}</div>
       {sub ? (
         <div style={{ ...row, gap: 4, flexWrap: "wrap", marginTop: 8 }}>
@@ -144,7 +144,11 @@ export default function Board({ p }) {
   const [show, setShowRaw] = useState(() => store.get(showKey, "open"));
   const [expanded, setExpanded] = useState(() => store.get(openKey, []));
   const [query, setQuery] = useState("");
-  const [detail, setDetail] = useState(null);
+  // The issue dialog keeps where it has been, so a visit to a parent or child can be stepped back from.
+  const [trail, setTrail] = useState([]);
+  const detail = trail[trail.length - 1] || null;
+  const setDetail = (id) => setTrail(id ? [id] : []);
+  const visit = (id) => setTrail((t) => (t[t.length - 1] === id ? t : [...t, id]));
   const modeKey = "mode:" + p.path;
   const [mode, setModeRaw] = useState(() => (MODES.includes(store.get(modeKey, "board")) ? store.get(modeKey, "board") : "board"));
   const setMode = (m) => fluid(() => { setModeRaw(m); store.set(modeKey, m); });
@@ -213,7 +217,7 @@ export default function Board({ p }) {
             <ToggleSwitch size="small" aria-labelledby="group-by-epic" checked={grouped} onClick={() => setView(grouped ? "lanes" : "grouped")} />
           </div>
         )}
-        <TextInput leadingVisual={SearchIcon} placeholder="filter cards" aria-label="Filter cards" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <TextInput leadingVisual={SearchIcon} placeholder="Filter" aria-label="Filter by id or title" value={query} onChange={(e) => setQuery(e.target.value)} />
         {epics.filter((e) => e.status === "in_progress").map((e) => (
           <div key={e.id} style={{ ...row, gap: 4 }}>
             <span>▶ <Id>{e.id}</Id></span><Budget b={e.budget} /><Agents list={e.agents} />
@@ -261,7 +265,9 @@ export default function Board({ p }) {
           </Lanes>
         </main>
       )}
-      {detail && <Issue path={p.path} id={detail} card={(p.cards || []).find((c) => c.id === detail)} open={setDetail} onClose={() => setDetail(null)} />}
+      {detail && <Issue path={p.path} id={detail} card={(p.cards || []).find((c) => c.id === detail)} node={(p.nodes || []).find((n) => n.id === detail)}
+        statusFor={(x) => { const n = (p.nodes || []).find((y) => y.id === x); return n ? statusOf(n) : null; }}
+        open={visit} onBack={trail.length > 1 ? () => setTrail((t) => t.slice(0, -1)) : null} onClose={() => setDetail(null)} />}
     </div>
   );
 }
