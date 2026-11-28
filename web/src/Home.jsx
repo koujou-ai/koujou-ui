@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { ActionList, Banner, Button, ConfirmationDialog, Label, Text, TextInput } from "@primer/react";
+import { ActionList, Banner, Button, ConfirmationDialog, Heading, Label, ProgressBar, Text, TextInput } from "@primer/react";
 import { CpuIcon, PlusIcon, RepoIcon, SearchIcon, TrashIcon } from "@primer/octicons-react";
 import Mascot from "./Mascot.jsx";
-import { Budget, Loading, ago, post, projectHref, tilde } from "./util.jsx";
+import { statusColor } from "./theme.js";
+import { Budget, Loading, STATUSES, STATUS_TITLES, ago, post, projectHref, tilde } from "./util.jsx";
+
+const BAR = { open: "success.emphasis", in_progress: "accent.emphasis", blocked: "danger.emphasis", deferred: "attention.emphasis", closed: "done.emphasis" };
 
 const muted = { color: "var(--fgColor-muted)" };
 
@@ -14,15 +17,27 @@ function Stats({ p }) {
   const waiting = s.waiting ?? (p.asks || []).length;
   const live = (p.epics || []).filter((e) => e.status === "in_progress" && e.budget);
   const agents = s.agents || 0;
+  const total = STATUSES.reduce((n, k) => n + (s[k] || 0), 0);
   return (
-    <span style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 4 }}>
-      <Text size="small" style={muted}>open {s.open ?? 0} · in progress {s.in_progress ?? 0} · blocked {s.blocked ?? 0} · closed {s.closed ?? 0}</Text>
-      <Label variant={agents ? "success" : "secondary"}>
-        <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>
-      </Label>
-      {waiting > 0 && <Label variant="attention">{`${waiting} waiting on you`}</Label>}
-      {live.map((e) => <Budget key={e.id} b={e.budget} />)}
-      {s.updated && <Text size="small" style={muted}>updated {ago(s.updated)}</Text>}
+    <span style={{ display: "block", marginTop: 6 }}>
+      {total > 0 && (
+        <ProgressBar className="kou-bar" barSize="small" aria-label={`${s.closed || 0} of ${total} closed`}>
+          {STATUSES.filter((k) => s[k]).map((k) => <ProgressBar.Item key={k} progress={(s[k] / total) * 100} bg={BAR[k]} aria-label={`${STATUS_TITLES[k]} ${s[k]}`} />)}
+        </ProgressBar>
+      )}
+      <span style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+        {STATUSES.filter((k) => k !== "deferred" || s[k]).map((k) => (
+          <Text key={k} size="small" style={{ ...muted, display: "inline-flex", gap: 4, alignItems: "center" }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: statusColor(k) }} />{STATUS_TITLES[k].toLowerCase()} {s[k] ?? 0}
+          </Text>
+        ))}
+        <Label variant={agents ? "success" : "secondary"}>
+          <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>
+        </Label>
+        {waiting > 0 && <Label variant="attention">{`${waiting} waiting on you`}</Label>}
+        {live.map((e) => <Budget key={e.id} b={e.budget} />)}
+        {s.updated && <Text size="small" style={muted}>updated {ago(s.updated)}</Text>}
+      </span>
     </span>
   );
 }
@@ -44,6 +59,10 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
   return (
     <div style={{ flex: 1, width: "100%", maxWidth: 960, margin: "0 auto", padding: "0 16px 16px", display: "flex", flexDirection: "column" }}>
       <Mascot />
+      <div style={{ textAlign: "center", marginBottom: 24 }}>
+        <Heading as="h1" style={{ fontSize: 28, letterSpacing: "-0.02em" }}>Koujou board</Heading>
+        <Text style={{ ...muted, display: "block", marginTop: 4 }}>Every beads project on this machine, live.</Text>
+      </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
         <TextInput block leadingVisual={SearchIcon} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
         <Button variant="primary" leadingVisual={PlusIcon} onClick={onAdd}>Add</Button>
@@ -52,7 +71,7 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
       {!loaded ? <Loading /> : !projects.length ? (
         <Banner title="No projects" variant="info" description={<>No projects on the board yet. Press <b>Add</b> to add a folder.</>} />
       ) : shown.length ? (
-        <div style={{ border: "1px solid var(--borderColor-default)", borderRadius: 6 }}>
+        <div className="kou-in" style={{ border: "1px solid var(--borderColor-default)", borderRadius: 8, boxShadow: "var(--shadow-resting-small)", background: "var(--bgColor-default)" }}>
           <ActionList showDividers>
             {shown.map((p) => (
               <ActionList.LinkItem key={p.path} href={projectHref(p.path)}>

@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { Label, Spinner } from "@primer/react";
 // Small helpers shared by the page's views.
 export const REFRESH_MS = 5000;
@@ -78,4 +79,10 @@ export function span(a, b) {
   if (s < 5400) return `${Math.round(s / 60)}m`;
   if (s < 172800) return `${Math.round(s / 360) / 10}h`;
   return `${Math.round(s / 8640) / 10}d`;
+}
+
+// Run a state change inside a view transition where the browser has them, so pages and views cross-fade.
+export function fluid(change) {
+  if (typeof document !== "undefined" && document.startViewTransition) document.startViewTransition(() => flushSync(change));
+  else change();
 }

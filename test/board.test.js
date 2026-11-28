@@ -132,3 +132,35 @@ test("kou-nest: a parent epic's section holds its sub-epics' tasks; Unknown task
   const all = render(nested, { ["view:" + P]: "grouped", ["show:" + P]: "all" });
   assert.equal((all.match(/Sub task/g) || []).length, 1, "task repeated across sections");
 });
+
+test("kou-tree: Tree mode shows the project root with top-level beads collapsed; a remembered open epic shows its children", async () => {
+  const render = await renderer();
+  const tree = {
+    ...project,
+    nodes: [
+      { id: "d-ep1", title: "Live epic", type: "epic", status: "in_progress", priority: 1, parent: null, waits: [], agents: 0 },
+      { id: "d-a", title: "Child A", type: "task", status: "closed", priority: 1, parent: "d-ep1", waits: [], agents: 0 },
+      { id: "d-b", title: "Child B", type: "bug", status: "open", priority: 1, parent: "d-ep1", waits: ["d-x"], agents: 1 },
+      { id: "d-x", title: "Loose task", type: "task", status: "open", priority: 2, parent: null, waits: [], agents: 0 },
+      { id: "d-old", title: "Old closed", type: "task", status: "closed", priority: 2, parent: null, waits: [], agents: 0 },
+    ],
+  };
+  const board = render(tree);
+  assert.match(board, />Board</);
+  assert.match(board, />Tree</);
+  assert.doesNotMatch(board, /role="tree"/, "Board is the default mode");
+  const shut = render(tree, { ["mode:" + P]: "tree" });
+  assert.match(shut, /role="tree"/);
+  assert.doesNotMatch(shut, /Group by epic/, "the board's grouping switch has no place in the tree");
+  assert.match(shut, /Live epic/);
+  assert.match(shut, /Loose task/);
+  assert.doesNotMatch(shut, /Child B/, "children shown though the epic is collapsed");
+  assert.doesNotMatch(shut, /Old closed/, "a closed root shown under Show open");
+  const opened = render(tree, { ["mode:" + P]: "tree", ["tree:" + P]: ["d-ep1"] });
+  assert.match(opened, /Child B/);
+  assert.match(opened, /waits on d-x/);
+  assert.match(opened, />bug</);
+  assert.match(opened, />epic</);
+  assert.doesNotMatch(opened, /Child A/, "a closed child shown under Show open");
+  assert.match(render(tree, { ["mode:" + P]: "tree", ["tree:" + P]: ["d-ep1"], ["show:" + P]: "all" }), /Child A[\s\S]*Old closed|Old closed[\s\S]*Child A/);
+});

@@ -49,9 +49,13 @@ test("kou-cfp: bundle is the Primer page, under 1 MB, referenced by index.html",
   }
 });
 
-test("kou-cfp: no hand-written stylesheet in web/src", () => {
+test("kou-cfp: the only stylesheet in web/src is polish.css, small and built on Primer tokens", () => {
   const css = readdirSync(src).filter((f) => f.endsWith(".css"));
-  assert.deepEqual(css, [], `custom CSS still present: ${css.join(", ")}`);
+  assert.deepEqual(css, ["polish.css"], `unexpected CSS: ${css.join(", ")}`);
+  const text = readFileSync(join(src, "polish.css"), "utf8");
+  assert.ok(text.length < 4000, "polish.css has grown past motion and hover");
+  assert.doesNotMatch(text, /#[0-9a-f]{3,8}\b|rgb\(/i, "polish.css hard-codes a colour instead of a Primer token");
+  assert.match(text, /prefers-reduced-motion/);
 });
 
 // Render the real App before any data.json has arrived (effects do not run in renderToString, so data stays null).

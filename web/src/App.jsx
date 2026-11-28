@@ -4,7 +4,7 @@ import { CpuIcon } from "@primer/octicons-react";
 import AddProject from "./AddProject.jsx";
 import Board from "./Board.jsx";
 import Home from "./Home.jsx";
-import { Loading, REFRESH_MS, get, route } from "./util.jsx";
+import { Loading, REFRESH_MS, fluid, get, route } from "./util.jsx";
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -19,7 +19,7 @@ export default function App() {
   }, []);
   useEffect(() => { refresh(); const t = setInterval(refresh, REFRESH_MS); return () => clearInterval(t); }, [refresh]);
   useEffect(() => {
-    const on = () => { setWhere(route(location.hash)); setAdding(false); };
+    const on = () => fluid(() => { setWhere(route(location.hash)); setAdding(false); });
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -34,9 +34,10 @@ export default function App() {
   return (
     <ThemeProvider colorMode="auto">
       <BaseStyles>
-        <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--bgColor-default)", color: "var(--fgColor-default)" }}>
-          <header style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "12px 16px",
-            background: "var(--bgColor-muted)", borderBottom: "1px solid var(--borderColor-default)" }}>
+        <div style={{ ...(where.page === "home" ? { minHeight: "100vh" } : { height: "100vh", overflow: "hidden" }), display: "flex", flexDirection: "column", background: "var(--bgColor-default)", color: "var(--fgColor-default)" }}>
+          <header className="kou-header" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "12px 16px",
+            position: "sticky", top: 0, zIndex: 10, flexShrink: 0,
+            background: "color-mix(in srgb, var(--bgColor-muted) 82%, transparent)", borderBottom: "1px solid var(--borderColor-default)" }}>
             <div style={{ flex: 1, fontWeight: 600 }}>
               {where.page === "home" ? <span>Projects</span> : <Breadcrumbs aria-label="breadcrumb">
                 <Breadcrumbs.Item href="#/">Projects</Breadcrumbs.Item>

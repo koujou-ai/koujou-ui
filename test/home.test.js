@@ -216,3 +216,16 @@ test("kou-dtl: /api/issue returns one issue in full with its children and commen
   const epic = await (await get({ path: proj, id: ids.epic })).json();
   assert.deepEqual(epic.children.map((c) => c.id).sort(), [ids.done, ids.kid].sort());
 });
+
+test("kou-tree: nodes lists every issue with type, status, parent and the open issues it waits on", { skip: !hasBd && "bd not installed" }, async () => {
+  const p = await demo();
+  const by = Object.fromEntries(p.nodes.map((n) => [n.id, n]));
+  assert.equal(p.nodes.length, 9, "every issue, epics and old closed ones included");
+  assert.deepEqual([by[ids.epic].type, by[ids.epic].parent], ["epic", null]);
+  assert.deepEqual([by[ids.kid].type, by[ids.kid].parent, by[ids.kid].status], ["task", ids.epic, "open"]);
+  assert.equal(by[ids.done].parent, ids.epic);
+  assert.equal(by[ids.oldClosed].status, "closed");
+  assert.deepEqual(by[ids.blocked].waits, [ids.kid]);
+  assert.deepEqual(by[ids.kid].waits, []);
+  assert.equal(by[ids.hooked].agents, 1);
+});

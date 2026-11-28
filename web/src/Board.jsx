@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Banner, Button, CounterLabel, Heading, Label, ProgressBar, SegmentedControl, Text, TextInput, ToggleSwitch } from "@primer/react";
-import { ChevronDownIcon, ChevronRightIcon, SearchIcon } from "@primer/octicons-react";
+import { ChevronDownIcon, ChevronRightIcon, ProjectIcon, SearchIcon, WorkflowIcon } from "@primer/octicons-react";
 import Issue from "./Issue.jsx";
+import Tree from "./Tree.jsx";
 import { STATUS_LABEL, statusColor } from "./theme.js";
-import { Agents, Budget, STATUSES, STATUS_TITLES, statusOf, store } from "./util.jsx";
+import { Agents, Budget, STATUSES, STATUS_TITLES, fluid, statusOf, store } from "./util.jsx";
 
 const LIMIT = 40;
 const muted = { color: "var(--fgColor-muted)" };
@@ -32,7 +33,7 @@ function IssueCard({ c, showEpic, open }) {
   const held = c.held || [], tags = c.tags || [], agents = c.agents || [];
   const sub = held.length || tags.length || agents.length || c.stage || (c.epic && showEpic);
   return (
-    <div {...opens(() => open(c.id))} aria-label={`Open ${c.id}`} style={held.length ? { ...cardStyle, borderColor: "var(--borderColor-attention-emphasis)" } : cardStyle}>
+    <div {...opens(() => open(c.id))} className="kou-card kou-in" aria-label={`Open ${c.id}`} style={held.length ? { ...cardStyle, borderColor: "var(--borderColor-attention-emphasis)" } : cardStyle}>
       <Head id={c.id} priority={c.priority} type={c.type && c.type !== "task" && <Label variant={c.type === "bug" ? "danger" : "secondary"}>{c.type}</Label>} />
       <div style={{ marginTop: 4, fontSize: 14 }}>{c.title}</div>
       {sub ? (
@@ -54,7 +55,7 @@ function EpicCard({ e, expanded, toggle, open }) {
   const done = e.done ?? children.filter((c) => c.status === "closed").length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div {...opens(() => open(e.id))} aria-label={`Open ${e.id}`} style={cardStyle}>
+    <div {...opens(() => open(e.id))} className="kou-card kou-in" aria-label={`Open ${e.id}`} style={cardStyle}>
       <Head id={e.id} priority={e.priority} type={<Label variant="done">epic</Label>} />
       <div style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>{e.title}</div>
       <div style={{ ...row, marginTop: 8 }}>
@@ -75,7 +76,7 @@ function EpicCard({ e, expanded, toggle, open }) {
           {children.map((c) => (
             <div key={c.id} role="button" tabIndex={0} onClick={(ev) => { ev.stopPropagation(); open(c.id); }}
               onKeyDown={(ev) => { if (ev.key === "Enter") { ev.stopPropagation(); open(c.id); } }}
-              title={STATUS_TITLES[statusOf(c)]} style={{ ...row, alignItems: "baseline", fontSize: 13, cursor: "pointer" }}>
+              className="kou-link" title={STATUS_TITLES[statusOf(c)]} style={{ ...row, alignItems: "baseline", fontSize: 13, padding: "2px 4px" }}>
               <Dot s={statusOf(c)} /><span><Id>{c.id}</Id> {c.title}</span>
             </div>
           ))}
@@ -90,21 +91,26 @@ function Column({ title, status, items, render }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, LIMIT);
   return (
-    <section style={{ background: "var(--bgColor-inset)", border: "1px solid var(--borderColor-default)", borderRadius: 6, padding: 8,
-      display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-      <div style={{ ...row, padding: "2px 4px" }}>
+    <section style={{ background: "var(--bgColor-inset)", border: "1px solid var(--borderColor-default)", borderRadius: 8,
+      display: "flex", flexDirection: "column", minWidth: 0, maxHeight: "100%" }}>
+      <div style={{ ...row, padding: "10px 12px 6px" }}>
         {status && <Dot s={status} />}
         <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>{title}</h2>
         <CounterLabel>{items.length}</CounterLabel>
       </div>
-      {shown.map(render)}
-      {items.length > shown.length && <Button size="small" variant="invisible" onClick={() => setAll(true)}>show all {items.length}</Button>}
+      <div className="kou-scroll" style={{ display: "flex", flexDirection: "column", gap: 8, padding: 8, overflowY: "auto", minHeight: 0 }}>
+        {shown.map(render)}
+        {!items.length && <Text size="small" style={{ ...muted, padding: "4px 4px 8px" }}>Nothing here</Text>}
+        {items.length > shown.length && <Button size="small" variant="invisible" onClick={() => setAll(true)}>show all {items.length}</Button>}
+      </div>
     </section>
   );
 }
 
-const Lanes = ({ n, children }) => (
-  <div style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(180px, 1fr))`, gap: 8, alignItems: "start", overflowX: "auto" }}>{children}</div>
+// fill: the lanes take the height they are given and each scrolls on its own, like a project board.
+const Lanes = ({ n, fill, children }) => (
+  <div className="kou-scroll" style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(200px, 1fr))`, gap: 12, alignItems: "start", overflowX: "auto",
+    ...(fill ? { height: "100%", gridTemplateRows: "minmax(0, 1fr)" } : {}) }}>{children}</div>
 );
 
 // Child cards by beads status; recently closed first in Closed.
@@ -136,11 +142,14 @@ export default function Board({ p }) {
   const [expanded, setExpanded] = useState(() => store.get(openKey, []));
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState(null);
+  const modeKey = "mode:" + p.path;
+  const [mode, setModeRaw] = useState(() => (store.get(modeKey, "board") === "tree" ? "tree" : "board"));
+  const setMode = (m) => fluid(() => { setModeRaw(m); store.set(modeKey, m); });
   const epics = p.epics || [];
   const grouped = view === "grouped";
   const showing = SHOW[show] ? show : "open";
-  const setView = (v) => { setViewRaw(v); store.set(viewKey, v); };
-  const setShow = (v) => { if (v) { setShowRaw(v); store.set(showKey, v); } };
+  const setView = (v) => fluid(() => { setViewRaw(v); store.set(viewKey, v); });
+  const setShow = (v) => { if (v) fluid(() => { setShowRaw(v); store.set(showKey, v); }); };
   const toggle = (id) => setExpanded((cur) => {
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
     store.set(openKey, next);
@@ -180,15 +189,21 @@ export default function Board({ p }) {
   const loose = cards.filter((c) => !c.epic);
   const hasLoose = (p.cards || []).some((c) => !c.epic);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: 16, flex: 1 }}>
-      <div style={{ ...row, gap: 16, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: 16, flex: 1, minHeight: 0 }}>
+      <div style={{ ...row, gap: 16, flexWrap: "wrap", flexShrink: 0 }}>
+        <SegmentedControl aria-label="View" size="small" onChange={(n) => setMode(n ? "tree" : "board")}>
+          <SegmentedControl.Button selected={mode === "board"} leadingVisual={ProjectIcon}>Board</SegmentedControl.Button>
+          <SegmentedControl.Button selected={mode === "tree"} leadingVisual={WorkflowIcon}>Tree</SegmentedControl.Button>
+        </SegmentedControl>
         <SegmentedControl aria-label="Which epics" size="small" onChange={(n) => setShow(SHOWS[n][0])}>
           {SHOWS.map(([v, label]) => <SegmentedControl.Button key={v} selected={showing === v}>{label}</SegmentedControl.Button>)}
         </SegmentedControl>
-        <div style={row}>
-          <span id="group-by-epic" style={{ fontSize: 14 }}>Group by epic</span>
-          <ToggleSwitch size="small" aria-labelledby="group-by-epic" checked={grouped} onClick={() => setView(grouped ? "lanes" : "grouped")} />
-        </div>
+        {mode === "board" && (
+          <div style={row}>
+            <span id="group-by-epic" style={{ fontSize: 14 }}>Group by epic</span>
+            <ToggleSwitch size="small" aria-labelledby="group-by-epic" checked={grouped} onClick={() => setView(grouped ? "lanes" : "grouped")} />
+          </div>
+        )}
         <TextInput leadingVisual={SearchIcon} placeholder="filter cards" aria-label="Filter cards" value={query} onChange={(e) => setQuery(e.target.value)} />
         {epics.filter((e) => e.status === "in_progress").map((e) => (
           <div key={e.id} style={{ ...row, gap: 4 }}>
@@ -201,8 +216,12 @@ export default function Board({ p }) {
           description={asks.map((a, i) => <span key={a.id}>{i ? " · " : ""}<Id>{a.id}</Id> {a.title} <i>({a.why})</i></span>)} />
       )}
       {p.error && <Banner title="Could not read beads" variant="critical" description={p.error} />}
-      {grouped ? (
-        <main style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      {mode === "tree" ? (
+        <main className="kou-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+          <Tree p={p} show={showing} query={query} open={setDetail} />
+        </main>
+      ) : grouped ? (
+        <main className="kou-scroll" style={{ display: "flex", flexDirection: "column", gap: 32, flex: 1, minHeight: 0, overflowY: "auto" }}>
           {shownEpics.map((e) => (
             <div key={e.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ ...row, gap: 12, flexWrap: "wrap" }}>
@@ -221,8 +240,8 @@ export default function Board({ p }) {
           )}
         </main>
       ) : (
-        <main>
-          <Lanes n={STATUSES.length + 1}>
+        <main style={{ flex: 1, minHeight: 0 }}>
+          <Lanes n={STATUSES.length + 1} fill>
             <Column key={`${p.path}:epics`} title="Epics" items={shownEpics.filter((e) => !q || `${e.id} ${e.title}`.toLowerCase().includes(q))} render={epicCard} />
             {statusLanes(cards, "lanes", true)}
           </Lanes>

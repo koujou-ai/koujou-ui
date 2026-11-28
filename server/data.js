@@ -164,10 +164,18 @@ export function projectData(path, name, now = Date.now()) {
     const kids = issues.filter((d) => parent.get(d.id) === e.id && d.issue_type !== "epic");
     e.budget = budget(path, byId.get(e.id), kids, now);
   }
+  // Every issue, light, for the page's tree view: its parent (parent-child) and the open issues it waits on (blocks).
+  const nodes = issues.filter((d) => !(d.labels || []).includes("factory:run")).map((d) => ({
+    id: d.id, title: d.title || "", type: d.issue_type || "task", status: status(d, byId), priority: num(d.priority ?? 9),
+    parent: byId.has(parent.get(d.id)) ? parent.get(d.id) : null,
+    waits: (d.dependencies || []).filter((dep) => dep.type === "blocks" && dep.issue_id === d.id && byId.get(dep.depends_on_id)
+      && byId.get(dep.depends_on_id).status !== "closed").map((dep) => dep.depends_on_id),
+    agents: liveAgents(d.metadata, now).length,
+  })).sort((x, y) => x.priority - y.priority || x.id.localeCompare(y.id));
   cards.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   const rank = { in_progress: 0, open: 1 };
   return {
-    name, path, beads: true, stats, cards,
+    name, path, beads: true, stats, cards, nodes,
     asks: cards.filter((c) => c.held.length).map((c) => ({ id: c.id, title: c.title, why: c.held.join(", ") })),
     epics: [...epics.values()].sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2) || a.id.localeCompare(b.id)),
   };

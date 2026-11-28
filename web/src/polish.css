@@ -1,0 +1,23 @@
+/* The board's only stylesheet: motion and hover, which Primer's components do not carry. Every colour, shadow and
+   size here is a Primer token. */
+.kou-card { transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s ease, border-color .18s ease; }
+.kou-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-floating-small); border-color: var(--borderColor-accent-emphasis) !important; }
+.kou-card:active { transform: translateY(0) scale(.985); }
+.kou-card:focus-visible, .kou-link:focus-visible { outline: 2px solid var(--focus-outlineColor); outline-offset: 2px; }
+.kou-in { animation: kou-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes kou-in { from { opacity: 0; transform: translateY(8px); } }
+.kou-scroll { scrollbar-width: thin; scrollbar-color: var(--borderColor-default) transparent; }
+.kou-link { cursor: pointer; border-radius: 6px; transition: background-color .15s ease; }
+.kou-link:hover { background: var(--control-transparent-bgColor-hover); }
+.kou-header { backdrop-filter: saturate(180%) blur(12px); }
+.kou-bar > span { transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+@keyframes kou-blink { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.08); } }
+@keyframes kou-ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
+.kou-eye { transform-box: fill-box; transform-origin: center; animation: kou-blink 5.5s infinite; }
+.kou-ping { transform-box: fill-box; transform-origin: center; animation: kou-ping 2.2s ease-out infinite; }
+.kou-px { transition: opacity .7s ease, fill .7s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .kou-card, .kou-in, .kou-eye, .kou-ping, .kou-px, .kou-link { animation: none !important; transition: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
