@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get, post, tilde } from "./util.jsx";
 
-// The Add picker: a folder browser from ~ and the beads projects found under the workspace folders.
-export default function AddProject({ open, onClose, refresh }) {
+// The Add dialog: type a folder's path, or pick one of the beads projects found under the workspace folders.
+export default function AddProject({ open, onClose, refresh, home }) {
   const ref = useRef(null);
-  const [dir, setDir] = useState(null);
   const [path, setPath] = useState("");
   const [err, setErr] = useState("");
   const [found, setFound] = useState(null);
   const [ws, setWs] = useState("");
   const [wsErr, setWsErr] = useState("");
 
-  const browse = useCallback(async (p) => {
-    const d = await get("/api/browse" + (p ? "?path=" + encodeURIComponent(p) : ""));
-    if (d.error || !Array.isArray(d.dirs)) { setErr(d.error || "cannot list that folder"); return; }
-    setDir(d); setPath(d.path); setErr("");
-  }, []);
   const discover = useCallback(async () => {
     setFound(null);
     const d = await get("/api/discover");
@@ -25,9 +19,9 @@ export default function AddProject({ open, onClose, refresh }) {
 
   useEffect(() => {
     if (!ref.current) return;
-    if (open && !ref.current.open) { ref.current.showModal(); setErr(""); browse(""); discover(); }
+    if (open && !ref.current.open) { ref.current.showModal(); setPath(""); setErr(""); discover(); }
     if (!open && ref.current.open) ref.current.close();
-  }, [open, browse, discover]);
+  }, [open, discover]);
 
   const add = async (p, close) => {
     const r = await post("/api/projects/add", { path: p });
@@ -36,33 +30,15 @@ export default function AddProject({ open, onClose, refresh }) {
     if (close) onClose(); else discover();
     return "";
   };
-  const home = dir?.home;
   return (
     <dialog ref={ref} onClose={onClose} className="picker">
       <h3>Add a project</h3>
-      <form className="pathbar" onSubmit={(e) => { e.preventDefault(); browse(path); }}>
-        <input value={path} onChange={(e) => setPath(e.target.value)} aria-label="Folder path" spellCheck={false} />
-        <button type="submit">Go</button>
+      <form className="pathbar" onSubmit={async (e) => { e.preventDefault(); if (path.trim()) setErr(await add(path.trim(), true)); }}>
+        <input value={path} onChange={(e) => setPath(e.target.value)} aria-label="Folder path" placeholder="~/path/to/project"
+               spellCheck={false} autoFocus />
+        <button type="submit" className="primary">Add</button>
       </form>
-      <div className="list dirs">
-        {!dir ? <div className="item"><span>{err ? "—" : "loading…"}</span></div> : (
-          <>
-            {dir.parent && <div className="item dir" onClick={() => browse(dir.parent)}><span>..</span></div>}
-            {dir.dirs.map((d) => (
-              <div className="item dir" key={d.path} onClick={() => browse(d.path)}>
-                <span>{d.name}</span>{d.beads && <span className="tag beads">beads</span>}
-              </div>
-            ))}
-            {!dir.dirs.length && <div className="item"><span className="muted">no subfolders</span></div>}
-          </>
-        )}
-      </div>
       {err && <div className="err inline">{err}</div>}
-      <div className="pickrow">
-        <span className="hint">{dir ? tilde(dir.path, home) : ""}</span>
-        <span className="spacer" />
-        <button className="primary" onClick={async () => setErr(await add(path, true))}>Add this folder</button>
-      </div>
 
       <div className="hint section">Found in your workspace</div>
       <div className="list">

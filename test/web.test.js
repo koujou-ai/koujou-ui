@@ -26,7 +26,7 @@ test("kou-bvg: the page has a home route, a project route and no tab row", () =>
   assert.equal((all.match(/className="tabs"/g) || []).length, 0, "old tab row still present");
   assert.ok(all.includes("#/p/"), "no #/p/ project route");
   assert.ok(all.includes('placeholder="Filter"'), "no Filter box");
-  assert.ok(all.includes("Add this folder"), "no folder picker");
+  assert.ok(all.includes(`aria-label="Folder path"`) && !all.includes("/api/browse?path"), "Add is a path field, with no folder list");
   const js = readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("\n");
-  assert.ok(js.includes("Add this folder") && js.includes("Remove from board?"), "dist/ not rebuilt from the new page");
+  assert.ok(js.includes("Found in your workspace") && js.includes("Remove from board?"), "dist/ not rebuilt from the new page");
 });

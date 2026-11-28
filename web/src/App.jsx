@@ -48,7 +48,7 @@ export default function App() {
       ) : (
         <div className="empty">{where.path} is not on the board. <a href="#/">Back to Projects</a></div>
       )}
-      <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} />
+      <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} home={home} />
     </>
   );
 }
