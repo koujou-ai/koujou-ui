@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { homedir, platform } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { COLUMNS, TITLES, projectData } from "./data.js";
+import { COLUMNS, ISSUE_ID, TITLES, issueDetail, projectData } from "./data.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, "..", "dist");
@@ -117,6 +117,14 @@ export function serve(port) {
         const raw = url.searchParams.get("path") || "~";
         if (!isDir(expand(raw))) return send(400, { error: `not a readable folder: ${expand(raw)}` });
         try { return send(200, browse(raw)); } catch { return send(400, { error: `not a readable folder: ${expand(raw)}` }); }
+      }
+      if (url.pathname === "/api/issue") {
+        // One issue in full, from a project on the board only. Same header as the writes: it reveals issue text.
+        if (req.headers["x-koujou"] !== "1") return send(403, { error: "forbidden" });
+        const path = url.searchParams.get("path") || "", id = url.searchParams.get("id") || "";
+        if (!projects().includes(path)) return send(404, { error: "not a project on the board" });
+        if (!ISSUE_ID.test(id)) return send(400, { error: "bad issue id" });
+        return issueDetail(path, id).then((d) => send(200, d), () => send(404, { error: `no issue ${id} in ${basename(path)}` }));
       }
       const file = join(DIST, url.pathname === "/" ? "index.html" : url.pathname);
       if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) {

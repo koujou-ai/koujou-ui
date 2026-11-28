@@ -1,76 +1,77 @@
 import { useState } from "react";
-import { Alert, Anchor, Badge, Box, Button, Code, Container, Group, Paper, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { ActionList, Banner, Button, ConfirmationDialog, Label, Text, TextInput } from "@primer/react";
+import { CpuIcon, PlusIcon, RepoIcon, SearchIcon, TrashIcon } from "@primer/octicons-react";
+import Mascot from "./Mascot.jsx";
 import { Budget, Loading, ago, post, projectHref, tilde } from "./util.jsx";
 
+const muted = { color: "var(--fgColor-muted)" };
+
 function Stats({ p }) {
-  if (p.error) return <Text size="sm" c="red">{p.error}</Text>;
-  if (p.beads === false) return <Text size="sm" c="dimmed">no beads tracker here — run <Code>koujou init</Code></Text>;
+  if (p.error) return <Text size="small" style={{ color: "var(--fgColor-danger)" }}>{p.error}</Text>;
+  if (p.beads === false) return <Text size="small" style={muted}>no beads tracker here — run <code>koujou init</code></Text>;
   const s = p.stats;
   if (!s) return null;
   const waiting = s.waiting ?? (p.asks || []).length;
   const live = (p.epics || []).filter((e) => e.status === "in_progress" && e.budget);
+  const agents = s.agents || 0;
   return (
-    <Group gap="xs" mt={4}>
-      <Text size="sm" c="dimmed">open {s.open ?? 0} · in progress {s.in_progress ?? 0} · blocked {s.blocked ?? 0} · closed {s.closed ?? 0}</Text>
-      {waiting > 0 && <Badge color="orange">{`${waiting} waiting on you`}</Badge>}
-      {s.agents > 0 && <Badge color="green" variant="outline">{`${s.agents} agent${s.agents === 1 ? "" : "s"} live`}</Badge>}
+    <span style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 4 }}>
+      <Text size="small" style={muted}>open {s.open ?? 0} · in progress {s.in_progress ?? 0} · blocked {s.blocked ?? 0} · closed {s.closed ?? 0}</Text>
+      <Label variant={agents ? "success" : "secondary"}>
+        <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>
+      </Label>
+      {waiting > 0 && <Label variant="attention">{`${waiting} waiting on you`}</Label>}
       {live.map((e) => <Budget key={e.id} b={e.budget} />)}
-      {s.updated && <Text size="sm" c="dimmed">{ago(s.updated)}</Text>}
-    </Group>
-  );
-}
-
-function Row({ p, home, onRemoved, last }) {
-  const [asking, setAsking] = useState(false);
-  const [err, setErr] = useState("");
-  const remove = async () => {
-    const r = await post("/api/projects/remove", { path: p.path });
-    if (r.error) return setErr(r.error);
-    setAsking(false);
-    onRemoved();
-  };
-  return (
-    <Group wrap="nowrap" px="md" py="sm" style={last ? undefined : { borderBottom: "1px solid var(--mantine-color-default-border)" }}>
-      <UnstyledButton component="a" href={projectHref(p.path)} style={{ flex: 1, minWidth: 0 }}>
-        <Text span fw={700} mr="xs">{p.name}</Text>
-        <Text span size="sm" c="dimmed">{tilde(p.path, home)}</Text>
-        <Stats p={p} />
-        {err && <Text size="sm" c="red">{err}</Text>}
-      </UnstyledButton>
-      {asking ? (
-        <Group gap="xs" wrap="nowrap">
-          <Text size="sm">Remove from board?</Text>
-          <Button size="xs" color="red" onClick={remove}>Confirm</Button>
-          <Button size="xs" variant="default" onClick={() => setAsking(false)}>Cancel</Button>
-        </Group>
-      ) : <Button size="xs" variant="subtle" color="gray" onClick={() => setAsking(true)}>Remove</Button>}
-    </Group>
+      {s.updated && <Text size="small" style={muted}>updated {ago(s.updated)}</Text>}
+    </span>
   );
 }
 
 export default function Home({ projects, home, loaded, onAdd, refresh }) {
   const [q, setQ] = useState("");
+  const [removing, setRemoving] = useState(null);
+  const [err, setErr] = useState("");
   const sorted = [...projects].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   const needle = q.trim().toLowerCase();
   const shown = needle ? sorted.filter((p) => `${p.name}\n${p.path}\n${tilde(p.path, home)}`.toLowerCase().includes(needle)) : sorted;
+  const remove = async (gesture) => {
+    const p = removing;
+    setRemoving(null);
+    if (gesture !== "confirm") return;
+    const r = await post("/api/projects/remove", { path: p.path });
+    if (r.error) setErr(r.error); else { setErr(""); refresh(); }
+  };
   return (
-    <Container size="md" py="md" w="100%" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-      <Group gap="xs" mb="md" wrap="nowrap">
-        <TextInput style={{ flex: 1 }} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
-        <Button onClick={onAdd}>Add</Button>
-      </Group>
+    <div style={{ flex: 1, width: "100%", maxWidth: 960, margin: "0 auto", padding: "0 16px 16px", display: "flex", flexDirection: "column" }}>
+      <Mascot />
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <TextInput block leadingVisual={SearchIcon} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button variant="primary" leadingVisual={PlusIcon} onClick={onAdd}>Add</Button>
+      </div>
+      {err && <div style={{ marginBottom: 8 }}><Banner title="Could not remove" variant="critical" description={err} /></div>}
       {!loaded ? <Loading /> : !projects.length ? (
-        <Alert color="blue">No projects on the board yet. Press <b>Add</b> to add a folder.</Alert>
-      ) : (
-        <Stack>
-          {shown.length > 0 && (
-            <Paper withBorder>
-              {shown.map((p, i) => <Row key={p.path} p={p} home={home} onRemoved={refresh} last={i === shown.length - 1} />)}
-            </Paper>
-          )}
-          {!shown.length && <Alert color="blue">No project matches “{q}”.</Alert>}
-        </Stack>
+        <Banner title="No projects" variant="info" description={<>No projects on the board yet. Press <b>Add</b> to add a folder.</>} />
+      ) : shown.length ? (
+        <div style={{ border: "1px solid var(--borderColor-default)", borderRadius: 6 }}>
+          <ActionList showDividers>
+            {shown.map((p) => (
+              <ActionList.LinkItem key={p.path} href={projectHref(p.path)}>
+                <ActionList.LeadingVisual><RepoIcon /></ActionList.LeadingVisual>
+                <span style={{ fontWeight: 600, color: "var(--fgColor-accent)", marginRight: 8 }}>{p.name}</span>
+                <Text size="small" style={muted}>{tilde(p.path, home)}</Text>
+                <ActionList.Description variant="block"><Stats p={p} /></ActionList.Description>
+                <ActionList.TrailingAction label={`Remove ${p.name} from the board`} icon={TrashIcon}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRemoving(p); }} />
+              </ActionList.LinkItem>
+            ))}
+          </ActionList>
+        </div>
+      ) : <Banner title="No match" variant="info" description={<>No project matches “{q}”.</>} />}
+      {removing && (
+        <ConfirmationDialog title="Remove from board?" confirmButtonContent="Remove" confirmButtonType="danger" onClose={remove}>
+          {removing.name} leaves the board. The folder and its beads are not touched.
+        </ConfirmationDialog>
       )}
-    </Container>
+    </div>
   );
 }

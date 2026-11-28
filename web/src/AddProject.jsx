@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Group, Modal, Paper, Text, TextInput, Textarea } from "@mantine/core";
+import { Banner, Button, Dialog, FormControl, Text, TextInput, Textarea } from "@primer/react";
 import { get, post, tilde } from "./util.jsx";
 
 // The Add dialog: type a folder's path, or pick one of the beads projects found under the workspace folders.
-export default function AddProject({ open, onClose, refresh, home }) {
+export default function AddProject({ onClose, refresh, home }) {
   const [path, setPath] = useState("");
   const [err, setErr] = useState("");
   const [found, setFound] = useState(null);
@@ -16,8 +16,7 @@ export default function AddProject({ open, onClose, refresh, home }) {
     setFound(d.found || []); setWs((d.workspaces || []).join("\n"));
     setWsErr(d.error || "");
   }, []);
-
-  useEffect(() => { if (open) { setPath(""); setErr(""); discover(); } }, [open, discover]);
+  useEffect(() => { discover(); }, [discover]);
 
   const add = async (p, close) => {
     const r = await post("/api/projects/add", { path: p });
@@ -26,37 +25,35 @@ export default function AddProject({ open, onClose, refresh, home }) {
     if (close) onClose(); else discover();
     return "";
   };
-  const row = (last) => ({ borderBottom: last ? undefined : "1px solid var(--mantine-color-default-border)" });
+  const line = { display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", padding: "6px 12px" };
+  const saveFolders = async () => { const r = await post("/api/workspaces", { workspaces: ws.split("\n") }); if (r.error) setWsErr(r.error); else discover(); };
   return (
-    <Modal opened={open} onClose={onClose} title="Add a project" size="lg">
-      <form onSubmit={async (e) => { e.preventDefault(); if (path.trim()) setErr(await add(path.trim(), true)); }}>
-        <Group gap="xs" wrap="nowrap">
-          <TextInput style={{ flex: 1 }} data-autofocus placeholder="~/path/to/project" value={path} aria-label="Folder path"
-            spellCheck={false} onChange={(e) => setPath(e.currentTarget.value)} />
-          <Button type="submit">Add</Button>
-        </Group>
+    <Dialog title="Add a project" onClose={onClose} width="large"
+      footerButtons={[{ content: "Save folders and search again", onClick: saveFolders }, { content: "Close", onClick: onClose }]}>
+      <form style={{ display: "flex", gap: 8 }} onSubmit={async (e) => { e.preventDefault(); if (path.trim()) setErr(await add(path.trim(), true)); }}>
+        <TextInput block autoFocus placeholder="~/path/to/project" value={path} aria-label="Folder path" spellCheck={false}
+          onChange={(e) => setPath(e.target.value)} />
+        <Button type="submit" variant="primary">Add</Button>
       </form>
-      {err && <Alert color="red" mt="xs">{err}</Alert>}
+      {err && <div style={{ marginTop: 8 }}><Banner title="Could not add" variant="critical" description={err} /></div>}
 
-      <Text fw={600} size="sm" mt="lg" mb="xs">Found in your workspace</Text>
-      <Paper withBorder>
-        {found === null ? <Text size="sm" c="dimmed" p="sm">looking…</Text>
+      <div style={{ fontWeight: 600, margin: "24px 0 8px" }}>Found in your workspace</div>
+      <div style={{ border: "1px solid var(--borderColor-default)", borderRadius: 6 }}>
+        {found === null ? <div style={line}><Text size="small" style={{ color: "var(--fgColor-muted)" }}>looking…</Text></div>
           : found.length ? found.map((f, i) => (
-            <Group key={f} justify="space-between" wrap="nowrap" px="sm" py={6} style={row(i === found.length - 1)}>
-              <Text size="sm" style={{ wordBreak: "break-all" }}>{tilde(f, home)}</Text>
-              <Button size="xs" variant="light" onClick={async () => setWsErr(await add(f, false))}>Add</Button>
-            </Group>
-          )) : <Text size="sm" c="dimmed" p="sm">nothing new found</Text>}
-      </Paper>
-      <Textarea mt="lg" autosize minRows={3} spellCheck={false} label="Workspace folders searched (one a line, up to three levels deep)"
-        value={ws} onChange={(e) => setWs(e.currentTarget.value)} />
-      {wsErr && <Alert color="red" mt="xs">{wsErr}</Alert>}
-      <Group justify="space-between" mt="md">
-        <Button variant="default" onClick={async () => { const r = await post("/api/workspaces", { workspaces: ws.split("\n") }); if (r.error) setWsErr(r.error); else discover(); }}>
-          Save folders and search again
-        </Button>
-        <Button variant="subtle" onClick={onClose}>Close</Button>
-      </Group>
-    </Modal>
+            <div key={f} style={{ ...line, borderTop: i ? "1px solid var(--borderColor-muted)" : undefined }}>
+              <Text size="small" style={{ wordBreak: "break-all" }}>{tilde(f, home)}</Text>
+              <Button size="small" onClick={async () => setWsErr(await add(f, false))}>Add</Button>
+            </div>
+          )) : <div style={line}><Text size="small" style={{ color: "var(--fgColor-muted)" }}>nothing new found</Text></div>}
+      </div>
+      <div style={{ marginTop: 24 }}>
+        <FormControl>
+          <FormControl.Label>Workspace folders searched (one a line, up to three levels deep)</FormControl.Label>
+          <Textarea block rows={3} spellCheck={false} value={ws} onChange={(e) => setWs(e.target.value)} />
+        </FormControl>
+      </div>
+      {wsErr && <div style={{ marginTop: 8 }}><Banner title="Problem" variant="critical" description={wsErr} /></div>}
+    </Dialog>
   );
 }

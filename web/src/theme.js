@@ -1,11 +1,6 @@
-import { Badge, createTheme } from "@mantine/core";
-
-// Mantine's default look; light and dark follow the OS (MantineProvider defaultColorScheme="auto"). Only badges are
-// changed: lower case, never cut short.
-export const theme = createTheme({
-  components: { Badge: Badge.extend({ styles: { root: { textTransform: "none", flexShrink: 0, overflow: "visible" }, label: { overflow: "visible" } } }) },
-});
-
-// Each beads status takes one of Mantine's palette colours.
-export const STATUS_COLOR = { open: "cyan", in_progress: "blue", blocked: "orange", deferred: "grape", closed: "gray" };
-export const statusColor = (s) => `var(--mantine-color-${STATUS_COLOR[s] || "cyan"}-6)`;
+// Primer (GitHub's design system) with its own light and dark themes, following the OS (data-color-mode="auto" on
+// <html>). Nothing is themed here; each beads status only takes one of Primer's colour tokens.
+export const STATUS_COLOR = { open: "open", in_progress: "accent", blocked: "danger", deferred: "attention", closed: "done" };
+export const statusColor = (s) => `var(--fgColor-${STATUS_COLOR[s] || "muted"})`;
+// The same token as a Label variant.
+export const STATUS_LABEL = { open: "success", in_progress: "accent", blocked: "danger", deferred: "attention", closed: "done" };

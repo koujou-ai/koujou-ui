@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Anchor, Box, Breadcrumbs, Group, MantineProvider, Text, Title } from "@mantine/core";
+import { Banner, BaseStyles, Breadcrumbs, Label, Link, Text, ThemeProvider } from "@primer/react";
+import { CpuIcon } from "@primer/octicons-react";
 import AddProject from "./AddProject.jsx";
 import Board from "./Board.jsx";
 import Home from "./Home.jsx";
-import { theme } from "./theme.js";
 import { Loading, REFRESH_MS, get, route } from "./util.jsx";
 
 export default function App() {
@@ -29,36 +29,41 @@ export default function App() {
   const ps = data?.projects || [];
   const p = where.page === "project" ? ps.find((x) => x.path === where.path) : null;
   useEffect(() => { document.title = p ? `${p.name} · Koujou board` : "Koujou board"; }, [p?.name]);
+  const agents = (p ? [p] : ps).reduce((n, x) => n + (x.stats?.agents || 0), 0);
 
   return (
-    <MantineProvider theme={theme} defaultColorScheme="auto">
-      <Box mih="100vh" style={{ display: "flex", flexDirection: "column" }}>
-        <Box component="header" px="md" py="sm" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
-          <Group justify="space-between" wrap="wrap">
-            <Breadcrumbs aria-label="breadcrumb">
-              {where.page === "home"
-                ? <Title order={3} component="h1">Projects</Title>
-                : <Anchor href="#/" fz="h3" fw={700}>Projects</Anchor>}
-              {where.page !== "home" && (
-                <Title order={3} component="h1">{p ? p.name : where.path.split("/").pop()}</Title>
-              )}
-            </Breadcrumbs>
-            <Text size="xs" c="dimmed">
+    <ThemeProvider colorMode="auto">
+      <BaseStyles>
+        <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--bgColor-default)", color: "var(--fgColor-default)" }}>
+          <header style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "12px 16px",
+            background: "var(--bgColor-muted)", borderBottom: "1px solid var(--borderColor-default)" }}>
+            <div style={{ flex: 1, fontWeight: 600 }}>
+              {where.page === "home" ? <span>Projects</span> : <Breadcrumbs aria-label="breadcrumb">
+                <Breadcrumbs.Item href="#/">Projects</Breadcrumbs.Item>
+                <Breadcrumbs.Item href={location.hash} selected>{p ? p.name : where.path.split("/").pop()}</Breadcrumbs.Item>
+              </Breadcrumbs>}
+            </div>
+            {data && (
+              <Label variant={agents ? "success" : "secondary"} size="large">
+                <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>
+              </Label>
+            )}
+            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
               {down ? "board server not reachable" : data ? `updated ${new Date(data.generated).toLocaleTimeString()} · refreshes every 5s` : "loading…"}
             </Text>
-          </Group>
-        </Box>
-        {where.page === "home" ? (
-          <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
-        ) : !data ? <Loading /> : p ? (
-          <Board key={p.path} p={p} />
-        ) : (
-          <Box p="md">
-            <Alert color="blue">{where.path} is not on the board. <Anchor href="#/">Back to Projects</Anchor></Alert>
-          </Box>
-        )}
-        <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} home={home} />
-      </Box>
-    </MantineProvider>
+          </header>
+          {where.page === "home" ? (
+            <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
+          ) : !data ? <Loading /> : p ? (
+            <Board key={p.path} p={p} />
+          ) : (
+            <div style={{ padding: 16 }}>
+              <Banner title="Not on the board" variant="info" description={<>{where.path} is not on the board. <Link href="#/" inline>Back to Projects</Link></>} />
+            </div>
+          )}
+          {adding && <AddProject onClose={() => setAdding(false)} refresh={refresh} home={home} />}
+        </div>
+      </BaseStyles>
+    </ThemeProvider>
   );
 }

@@ -18,16 +18,15 @@ async function renderer() {
   try {
     const entry = join(dir, "entry.jsx");
     writeFileSync(entry, `import { renderToString } from "react-dom/server";
-import { MantineProvider } from "@mantine/core";
 import Board from ${JSON.stringify(join(src, "Board.jsx"))};
 export const render = (p, saved = {}) => {
   const m = new Map(Object.entries(saved).map(([k, v]) => [k, JSON.stringify(v)]));
   globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
-  try { return renderToString(<MantineProvider><Board p={p} /></MantineProvider>); } finally { delete globalThis.localStorage; }
+  try { return renderToString(<Board p={p} />); } finally { delete globalThis.localStorage; }
 };`);
     const out = join(dir, "entry.cjs");
     await build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", outfile: out, jsx: "automatic",
-      nodePaths: [join(root, "node_modules")], logLevel: "silent", define: { "process.env.NODE_ENV": '"production"' } });
+      nodePaths: [join(root, "node_modules")], logLevel: "silent", loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"production"' } });
     renderBoard = createRequire(import.meta.url)(out).render;
     return renderBoard;
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -71,8 +70,8 @@ test("kou-l0r: Show open | Show closed | Show all, default open, filters the Epi
   const render = await renderer();
   const html = render(project);
   for (const label of ["Show open", "Show closed", "Show all"]) assert.match(html, new RegExp(`>${label}<`), `no ${label} toggle`);
-  assert.match(html, /mantine-SegmentedControl-root/);
-  assert.match(html, /checked="" value="open"/, "Show open is not the default");
+  assert.match(html, /aria-label="Which epics"/);
+  assert.match(html, /aria-pressed="true"[^>]*>(<[^>]+>)*Show open</, "Show open is not the default");
   const epicsLane = (h) => lanes(h)[0][1];
   assert.match(epicsLane(html), /Live epic/);
   assert.doesNotMatch(epicsLane(html), /Finished epic/, "closed epic shown under Show open");
@@ -89,7 +88,7 @@ test("kou-l0r: group by epic shows one section per shown epic with five lanes, t
   const render = await renderer();
   const html = render(project, { ["view:" + P]: "grouped" });
   assert.match(html, /Group by epic/);
-  assert.match(html, /mantine-Switch-root/);
+  assert.match(html, /aria-labelledby="group-by-epic"/);
   const heads = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
   assert.equal(heads.length, 2, `sections: ${heads.join(" | ")}`);
   assert.match(heads[0], /d-ep1/);
