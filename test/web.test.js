@@ -30,7 +30,8 @@ test("kou-bvg: the page has a home route, a project route and no tab row", () =>
   assert.ok(all.includes('placeholder="Filter"'), "no Filter box");
   assert.ok((all.includes(`aria-label="Folder path"`) || all.includes(`"aria-label": "Folder path"`)) && !all.includes("/api/browse?path"), "Add is a path field, with no folder list");
   const js = readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("\n");
-  assert.ok(js.includes("Found in your workspace") && js.includes("Remove from board?"), "dist/ not rebuilt from the new page");
+  assert.ok(js.includes("On the board (") && js.includes("Remove from board?"), "dist/ not rebuilt from the new page");
+  assert.ok(!all.includes("/api/discover") && !all.includes("/api/workspaces") && !js.includes("Found in your workspace"), "the Add dialog still searches for projects by itself");
 });
 
 const distJs = () => readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".js"));
@@ -86,10 +87,9 @@ test("kou-cfp: home and project pages show a Spinner until the first data.json a
 
 test("kou-busy: adding and removing a project show a loading state until the board has caught up", () => {
   const add = readFileSync(join(src, "AddProject.jsx"), "utf8"), home = readFileSync(join(src, "Home.jsx"), "utf8");
-  assert.match(add, /loading=\{busy === "path"\}/, "the Add button does not spin while adding");
-  assert.match(add, /loading=\{busy === f\}/, "a found project's Add does not spin while adding");
-  assert.match(add, /loading: busy === "save"/, "saving the workspace folders does not spin");
-  assert.match(add, /await refresh\(\)[\s\S]*finally \{ setBusy\(""\); \}/, "adding stops spinning before the board is refreshed");
+  assert.match(add, /loading=\{busy === "add"\}/, "the Add button does not spin while adding");
+  assert.match(add, /loading=\{busy === p\.path\}/, "Remove in the dialog does not spin while removing");
+  assert.match(add, /await refresh\(\);[\s\S]*finally \{ setBusy\(""\); \}/, "the dialog stops spinning before the board is refreshed");
   assert.match(home, /loading=\{leaving === p\.path\}/, "Remove does not spin while removing");
   assert.match(home, /await refresh\(\)[\s\S]*finally \{ setLeaving\(""\); \}/, "removing stops spinning before the board is refreshed");
 });
