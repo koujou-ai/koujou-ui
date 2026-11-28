@@ -55,13 +55,14 @@ export default function App() {
             <Rail />
           </header>
           {where.page !== "home" && (
-            <div style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 16px 0", flexShrink: 0, fontWeight: 600 }}>
-              <div style={{ flexShrink: 0 }}><Breadcrumbs aria-label="breadcrumb">
+            <div style={{ padding: "12px 16px 0", flexShrink: 0, fontWeight: 600 }}>
+              <Breadcrumbs aria-label="breadcrumb">
                 <Breadcrumbs.Item href="#/">Projects</Breadcrumbs.Item>
-                <Breadcrumbs.Item href={location.hash} selected>{p ? p.name : where.path.split("/").pop()}</Breadcrumbs.Item>
-              </Breadcrumbs></div>
-              <span title={p ? p.path : undefined} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 400,
-                fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)" }}>{p ? tilde(p.path, home) : ""}</span>
+                <Breadcrumbs.Item href={location.hash} selected>
+                  {p ? p.name : where.path.split("/").pop()}
+                  {p && <span title={p.path} style={{ marginLeft: 6, fontWeight: 400, fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)" }}>{`(${tilde(p.path, home)})`}</span>}
+                </Breadcrumbs.Item>
+              </Breadcrumbs>
             </div>
           )}
           {where.page === "home" ? (
