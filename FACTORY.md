@@ -61,10 +61,10 @@ Never use: the real `~/.koujou` registry for add/remove tests (it is the owner's
 ## QA
 
 - Acceptance suite: `test/*.test.js` (`node:test`), in the gate.
-- One task's tests: `node --test --test-name-pattern "<id>" test/`
+- One task's tests: `node --test --test-force-exit --test-name-pattern "<id>" test/*.test.js` (files, not the directory; `--test-force-exit` because test/server.test.js never exits when the filter skips its tests, kou-8uy)
 - Browser testing: Playwright via the MCP browser or `npx playwright`; not a dependency of the repo.
 - Test accounts and seed data: none needed; seed a throwaway beads project.
-- Evidence: `docs/factory/<slug>/evidence/`
+- Evidence: in the run's scratch folder, not the repository: screenshots show local paths and project names, and this repository is public.
 
 ## Security review
 
@@ -101,6 +101,9 @@ Never use: the real `~/.koujou` registry for add/remove tests (it is the owner's
 - Worktree root: `../.factory-worktrees/koujou-ui`
 
 ## Lessons
+
+- 2026-11-27 (kou-3qa): the server binds 127.0.0.1, but a DNS-rebinding page is same-origin with it, so the `X-Koujou` header alone guards nothing; every request is checked against the Host allow-list in `serve()`. Keep it when adding endpoints.
+- 2026-11-27 (kou-3qa): validate with a throwaway `KOUJOU_STATE` and beads projects under the scratch folder; the browser shows real paths, so keep evidence out of the repo.
 
 ## Open questions
 
