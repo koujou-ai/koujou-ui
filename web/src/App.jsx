@@ -74,7 +74,7 @@ export default function App() {
               <Banner title="Not on the board" variant="info" description={<>{where.path} is not on the board. <Link href="#/" inline>Back to Projects</Link></>} />
             </div>
           )}
-          {adding && <AddProject onClose={() => setAdding(false)} refresh={refresh} home={home} />}
+          {adding && <AddProject projects={ps} onClose={() => setAdding(false)} refresh={refresh} home={home} />}
         </div>
       </BaseStyles>
     </ThemeProvider>
