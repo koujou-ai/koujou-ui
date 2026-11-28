@@ -12,8 +12,13 @@
 .kou-header { backdrop-filter: saturate(180%) blur(12px); }
 .kou-bar > span { transition: width .5s cubic-bezier(.2, .8, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-.kou-px { transition: opacity .7s ease, fill .7s ease; }
+@keyframes kou-pop { from { transform: scale(0); } }
+.kou-pop { transform-box: fill-box; transform-origin: center; animation: kou-pop .45s cubic-bezier(.3, .41, .04, 1.01) both; animation-delay: calc(var(--row) * 45ms); }
+.kou-win { transition: fill 1.2s ease; }
+.kou-puff { transition: opacity .5s linear; }
+@keyframes kou-chase { 0%, 25% { opacity: 1; } 90%, 100% { opacity: 0; } }
+.kou-dot { opacity: 0; animation: kou-chase 3.2s linear infinite; animation-delay: calc((var(--i) - 4) * .8s); }
 @media (prefers-reduced-motion: reduce) {
-  .kou-card, .kou-in, .kou-px, .kou-link { animation: none !important; transition: none !important; }
+  .kou-card, .kou-in, .kou-dot, .kou-pop, .kou-link { animation: none !important; transition: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
