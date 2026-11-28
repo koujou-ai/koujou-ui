@@ -70,6 +70,11 @@ export function Loading() {
   );
 }
 
+// Marks what is being worked on right now: in progress, or an agent live on it.
+export const Working = ({ label = "being worked on" }) => (
+  <span title={label} style={{ display: "inline-flex", flexShrink: 0 }}><Spinner size="small" srText={label} /></span>
+);
+
 export const when = (iso) => { const t = Date.parse(iso || ""); return t ? new Date(t).toLocaleString() : ""; };
 // The time between two stamps, in the largest sensible unit.
 export function span(a, b) {

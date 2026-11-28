@@ -4,7 +4,7 @@ import { CpuIcon, PlusIcon, RepoIcon, SearchIcon, TrashIcon } from "@primer/octi
 import Factory from "./Factory.jsx";
 import { Paper } from "./Pixels.jsx";
 import { statusColor } from "./theme.js";
-import { Budget, Loading, STATUSES, STATUS_TITLES, ago, post, projectHref, tilde } from "./util.jsx";
+import { Budget, Loading, STATUSES, STATUS_TITLES, Working, ago, post, projectHref, tilde } from "./util.jsx";
 
 const BAR = { open: "success.emphasis", in_progress: "accent.emphasis", blocked: "danger.emphasis", deferred: "attention.emphasis", closed: "done.emphasis" };
 
@@ -78,7 +78,7 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
           <ActionList showDividers>
             {shown.map((p) => (
               <ActionList.LinkItem key={p.path} href={projectHref(p.path)}>
-                <ActionList.LeadingVisual><RepoIcon /></ActionList.LeadingVisual>
+                <ActionList.LeadingVisual>{p.stats?.agents > 0 || p.stats?.in_progress > 0 ? <Working label="work is in progress in this project" /> : <RepoIcon />}</ActionList.LeadingVisual>
                 <span style={{ fontWeight: 600, color: "var(--fgColor-accent)", marginRight: 8 }}>{p.name}</span>
                 <Text size="small" style={muted}>{tilde(p.path, home)}</Text>
                 <ActionList.Description variant="block"><Stats p={p} /></ActionList.Description>
