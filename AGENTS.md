@@ -1,4 +1,4 @@
-# koujou-ui: the live board
+# koujou-ui: the live board (the page calls itself Koujou UI)
 
 A live kanban of every beads project on the machine, for the koujou factory. Public repository. See the workspace `AGENTS.md` one level up for how it fits with koujou.
 

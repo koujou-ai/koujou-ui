@@ -231,7 +231,7 @@ function uninstall() {
 async function tui(only, once) {
   for (;;) {
     const d = JSON.parse(snapshot(true));
-    const out = [`koujou board · ${new Date().toLocaleTimeString()} · ctrl-c to quit`, ""];
+    const out = [`koujou ui · ${new Date().toLocaleTimeString()} · ctrl-c to quit`, ""];
     for (const p of d.projects) {
       if (only && only !== p.name) continue;
       const n = Object.fromEntries(COLUMNS.map((c) => [c, p.cards.filter((x) => x.column === c).length]));

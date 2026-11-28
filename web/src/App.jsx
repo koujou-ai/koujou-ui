@@ -29,7 +29,7 @@ export default function App() {
 
   const ps = data?.projects || [];
   const p = where.page === "project" ? ps.find((x) => x.path === where.path) : null;
-  useEffect(() => { document.title = p ? `${p.name} · Koujou board` : "Koujou board"; }, [p?.name]);
+  useEffect(() => { document.title = p ? `${p.name} · Koujou UI` : "Koujou UI"; }, [p?.name]);
   const agents = (p ? [p] : ps).reduce((n, x) => n + (x.stats?.agents || 0), 0);
 
   return (
@@ -39,9 +39,9 @@ export default function App() {
           <header className="kou-header" style={{ position: "sticky", top: 0, zIndex: 10, flexShrink: 0,
             background: "color-mix(in srgb, var(--bgColor-muted) 82%, transparent)" }}>
             <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "4px 16px 0" }}>
-              <a href="#/" aria-label="Koujou board, all projects" style={{ display: "flex", gap: 12, alignItems: "flex-end", flex: 1, color: "inherit", textDecoration: "none" }}>
+              <a href="#/" aria-label="Koujou UI, all projects" style={{ display: "flex", gap: 12, alignItems: "flex-end", flex: 1, color: "inherit", textDecoration: "none" }}>
                 <Factory cell={3} sky={4} rail={false} />
-                <span style={{ fontWeight: 600, fontSize: 16, paddingBottom: 10 }}>Koujou board</span>
+                <span style={{ fontWeight: 600, fontSize: 16, paddingBottom: 10 }}>Koujou UI</span>
               </a>
               {data && (
                 <Label variant={agents ? "success" : "secondary"} size="large">
