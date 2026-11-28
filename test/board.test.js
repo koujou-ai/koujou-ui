@@ -1,0 +1,106 @@
+// The project kanban (Board.jsx), rendered to HTML with a stubbed localStorage for the remembered view and filter.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const src = join(root, "web", "src");
+
+let renderBoard;
+async function renderer() {
+  if (renderBoard) return renderBoard;
+  const { build } = await import("esbuild");
+  const dir = mkdtempSync(join(tmpdir(), "kou-l0r-"));
+  try {
+    const entry = join(dir, "entry.jsx");
+    writeFileSync(entry, `import { renderToString } from "react-dom/server";
+import Board from ${JSON.stringify(join(src, "Board.jsx"))};
+export const render = (p, saved = {}) => {
+  const m = new Map(Object.entries(saved).map(([k, v]) => [k, JSON.stringify(v)]));
+  globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
+  try { return renderToString(<Board p={p} />); } finally { delete globalThis.localStorage; }
+};`);
+    const out = join(dir, "entry.cjs");
+    await build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", outfile: out, jsx: "automatic",
+      nodePaths: [join(root, "node_modules")], logLevel: "silent", define: { "process.env.NODE_ENV": '"production"' } });
+    renderBoard = createRequire(import.meta.url)(out).render;
+    return renderBoard;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+const P = "/tmp/demo";
+const project = {
+  name: "demo", path: P, beads: true, asks: [],
+  epics: [
+    { id: "d-ep1", title: "Live epic", status: "in_progress", priority: 1, done: 1, total: 2,
+      children: [{ id: "d-a", title: "Child A", status: "closed" }, { id: "d-b", title: "Child B", status: "in_progress" }] },
+    { id: "d-ep2", title: "Finished epic", status: "closed", priority: 2, done: 1, total: 1,
+      children: [{ id: "d-c", title: "Child C", status: "closed" }] },
+  ],
+  cards: [
+    { id: "d-a", title: "Child A", status: "closed", epic: "d-ep1", priority: 1 },
+    { id: "d-b", title: "Child B", status: "in_progress", epic: "d-ep1", priority: 1 },
+    { id: "d-c", title: "Child C", status: "closed", epic: "d-ep2", priority: 1 },
+    { id: "d-x", title: "Loose task", status: "open", epic: null, priority: 2 },
+  ],
+};
+
+// Each lane is a <section>; returns [heading, html] in page order.
+const lanes = (html) => [...html.matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g)]
+  .map((m) => [(/<h2[^>]*>([^<]*)<\/h2>/.exec(m[1]) || [])[1], m[1]]);
+
+test("kou-l0r: default view has six lanes, Epics first, and epic cards only in Epics", async () => {
+  const render = await renderer();
+  const ls = lanes(render(project));
+  assert.deepEqual(ls.map((l) => l[0]), ["Epics", "Open", "In progress", "Blocked", "Deferred", "Closed"]);
+  const [epics, ...rest] = ls;
+  assert.match(epics[1], /Live epic/);
+  assert.match(epics[1], /role="progressbar"/, "epic card lost its progress bar");
+  for (const [name, html] of rest) assert.doesNotMatch(html, /Live epic|Finished epic|>epic</, `epic card in the ${name} lane`);
+  assert.match(ls[2][1], /Child B/);
+  assert.match(ls[1][1], /Loose task/);
+  assert.match(ls[5][1], /Child A/);
+});
+
+test("kou-l0r: Show open | Show closed | Show all, default open, filters the Epics lane", async () => {
+  const render = await renderer();
+  const html = render(project);
+  for (const label of ["Show open", "Show closed", "Show all"]) assert.match(html, new RegExp(`>${label}<`), `no ${label} toggle`);
+  assert.match(html, /MuiToggleButtonGroup/);
+  assert.match(html, /aria-pressed="true"[^>]*>Show open</, "Show open is not the default");
+  const epicsLane = (h) => lanes(h)[0][1];
+  assert.match(epicsLane(html), /Live epic/);
+  assert.doesNotMatch(epicsLane(html), /Finished epic/, "closed epic shown under Show open");
+  const closed = epicsLane(render(project, { ["show:" + P]: "closed" }));
+  assert.match(closed, /Finished epic/);
+  assert.doesNotMatch(closed, /Live epic/);
+  const all = epicsLane(render(project, { ["show:" + P]: "all" }));
+  assert.match(all, /Finished epic/);
+  assert.match(all, /Live epic/);
+  assert.doesNotMatch(html, /label="Epic"|All epics/, "old epic dropdown still present");
+});
+
+test("kou-l0r: group by epic shows one section per shown epic with five lanes, then No epic", async () => {
+  const render = await renderer();
+  const html = render(project, { ["view:" + P]: "grouped" });
+  assert.match(html, /Group by epic/);
+  assert.match(html, /MuiSwitch/);
+  const heads = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+  assert.equal(heads.length, 2, `sections: ${heads.join(" | ")}`);
+  assert.match(heads[0], /d-ep1/);
+  assert.match(heads[0], /Live epic/);
+  assert.match(heads[1], /No epic/);
+  const ls = lanes(html);
+  assert.deepEqual(ls.map((l) => l[0]), [...["Open", "In progress", "Blocked", "Deferred", "Closed"], ...["Open", "In progress", "Blocked", "Deferred", "Closed"]]);
+  assert.match(ls[1][1], /Child B/);
+  assert.match(ls[4][1], /Child A/);
+  assert.match(ls[5][1], /Loose task/);
+  for (const [, h] of ls) assert.doesNotMatch(h, /Child C/, "a hidden epic's child shown");
+  const shownAll = render(project, { ["view:" + P]: "grouped", ["show:" + P]: "all" });
+  assert.equal([...shownAll.matchAll(/<h3/g)].length, 3, "Show all should give both epics and No epic");
+  assert.match(shownAll, /Finished epic/);
+});
