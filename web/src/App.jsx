@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AppBar, Box, Breadcrumbs, CssBaseline, Link, ThemeProvider, Toolbar, Typography } from "@mui/material";
+import { Banner, BaseStyles, Breadcrumbs, Label, Link, Text, ThemeProvider } from "@primer/react";
+import { CpuIcon } from "@primer/octicons-react";
 import AddProject from "./AddProject.jsx";
 import Board from "./Board.jsx";
 import Home from "./Home.jsx";
-import { theme } from "./theme.js";
-import { Loading, REFRESH_MS, get, route } from "./util.jsx";
+import { Loading, REFRESH_MS, fluid, get, route } from "./util.jsx";
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -19,7 +19,7 @@ export default function App() {
   }, []);
   useEffect(() => { refresh(); const t = setInterval(refresh, REFRESH_MS); return () => clearInterval(t); }, [refresh]);
   useEffect(() => {
-    const on = () => { setWhere(route(location.hash)); setAdding(false); };
+    const on = () => fluid(() => { setWhere(route(location.hash)); setAdding(false); });
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -29,37 +29,42 @@ export default function App() {
   const ps = data?.projects || [];
   const p = where.page === "project" ? ps.find((x) => x.path === where.path) : null;
   useEffect(() => { document.title = p ? `${p.name} · Koujou board` : "Koujou board"; }, [p?.name]);
+  const agents = (p ? [p] : ps).reduce((n, x) => n + (x.stats?.agents || 0), 0);
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-        <AppBar position="static">
-          <Toolbar variant="dense" sx={{ gap: 2, flexWrap: "wrap" }}>
-            <Breadcrumbs aria-label="breadcrumb" sx={{ color: "inherit", flex: 1 }}>
-              {where.page === "home"
-                ? <Typography variant="h6" component="h1" color="inherit">Projects</Typography>
-                : <Link href="#/" color="inherit" underline="hover" variant="h6">Projects</Link>}
-              {where.page !== "home" && (
-                <Typography variant="h6" component="h1" color="inherit">{p ? p.name : where.path.split("/").pop()}</Typography>
-              )}
-            </Breadcrumbs>
-            <Typography variant="caption">
+    <ThemeProvider colorMode="auto">
+      <BaseStyles>
+        <div style={{ ...(where.page === "home" ? { minHeight: "100vh" } : { height: "100vh", overflow: "hidden" }), display: "flex", flexDirection: "column", background: "var(--bgColor-default)", color: "var(--fgColor-default)" }}>
+          <header className="kou-header" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "12px 16px",
+            position: "sticky", top: 0, zIndex: 10, flexShrink: 0,
+            background: "color-mix(in srgb, var(--bgColor-muted) 82%, transparent)", borderBottom: "1px solid var(--borderColor-default)" }}>
+            <div style={{ flex: 1, fontWeight: 600 }}>
+              {where.page === "home" ? <span>Projects</span> : <Breadcrumbs aria-label="breadcrumb">
+                <Breadcrumbs.Item href="#/">Projects</Breadcrumbs.Item>
+                <Breadcrumbs.Item href={location.hash} selected>{p ? p.name : where.path.split("/").pop()}</Breadcrumbs.Item>
+              </Breadcrumbs>}
+            </div>
+            {data && (
+              <Label variant={agents ? "success" : "secondary"} size="large">
+                <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>
+              </Label>
+            )}
+            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
               {down ? "board server not reachable" : data ? `updated ${new Date(data.generated).toLocaleTimeString()} · refreshes every 5s` : "loading…"}
-            </Typography>
-          </Toolbar>
-        </AppBar>
-        {where.page === "home" ? (
-          <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
-        ) : !data ? <Loading /> : p ? (
-          <Board key={p.path} p={p} />
-        ) : (
-          <Box sx={{ p: 2 }}>
-            <Alert severity="info">{where.path} is not on the board. <Link href="#/">Back to Projects</Link></Alert>
-          </Box>
-        )}
-        <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} home={home} />
-      </Box>
+            </Text>
+          </header>
+          {where.page === "home" ? (
+            <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
+          ) : !data ? <Loading /> : p ? (
+            <Board key={p.path} p={p} />
+          ) : (
+            <div style={{ padding: 16 }}>
+              <Banner title="Not on the board" variant="info" description={<>{where.path} is not on the board. <Link href="#/" inline>Back to Projects</Link></>} />
+            </div>
+          )}
+          {adding && <AddProject onClose={() => setAdding(false)} refresh={refresh} home={home} />}
+        </div>
+      </BaseStyles>
     </ThemeProvider>
   );
 }

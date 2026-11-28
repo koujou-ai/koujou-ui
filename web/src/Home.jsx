@@ -1,84 +1,96 @@
 import { useState } from "react";
-import { Alert, Box, Button, Chip, Container, List, ListItem, ListItemButton, ListItemText, Paper, Stack, TextField, Typography } from "@mui/material";
-import { Budget, Loading, ago, post, projectHref, tilde } from "./util.jsx";
+import { ActionList, Banner, Button, ConfirmationDialog, Heading, Label, ProgressBar, Text, TextInput } from "@primer/react";
+import { CpuIcon, PlusIcon, RepoIcon, SearchIcon, TrashIcon } from "@primer/octicons-react";
+import Mascot from "./Mascot.jsx";
+import { statusColor } from "./theme.js";
+import { Budget, Loading, STATUSES, STATUS_TITLES, ago, post, projectHref, tilde } from "./util.jsx";
+
+const BAR = { open: "success.emphasis", in_progress: "accent.emphasis", blocked: "danger.emphasis", deferred: "attention.emphasis", closed: "done.emphasis" };
+
+const muted = { color: "var(--fgColor-muted)" };
 
 function Stats({ p }) {
-  if (p.error) return <Typography variant="body2" color="error">{p.error}</Typography>;
-  if (p.beads === false) return <Typography variant="body2" color="text.secondary">no beads tracker here — run <code>koujou init</code></Typography>;
+  if (p.error) return <Text size="small" style={{ color: "var(--fgColor-danger)" }}>{p.error}</Text>;
+  if (p.beads === false) return <Text size="small" style={muted}>no beads tracker here — run <code>koujou init</code></Text>;
   const s = p.stats;
   if (!s) return null;
   const waiting = s.waiting ?? (p.asks || []).length;
   const live = (p.epics || []).filter((e) => e.status === "in_progress" && e.budget);
+  const agents = s.agents || 0;
+  const total = STATUSES.reduce((n, k) => n + (s[k] || 0), 0);
   return (
-    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center", mt: 0.5 }}>
-      <Typography variant="body2" color="text.secondary">
-        open {s.open ?? 0} · in progress {s.in_progress ?? 0} · blocked {s.blocked ?? 0} · closed {s.closed ?? 0}
-      </Typography>
-      {waiting > 0 && <Chip size="small" color="warning" label={`${waiting} waiting on you`} />}
-      {s.agents > 0 && <Chip size="small" color="success" variant="outlined" label={`${s.agents} agent${s.agents === 1 ? "" : "s"} live`} />}
-      {live.map((e) => <Budget key={e.id} b={e.budget} />)}
-      {s.updated && <Typography variant="body2" color="text.secondary">{ago(s.updated)}</Typography>}
-    </Stack>
-  );
-}
-
-function Row({ p, home, onRemoved, divider }) {
-  const [asking, setAsking] = useState(false);
-  const [err, setErr] = useState("");
-  const remove = async () => {
-    const r = await post("/api/projects/remove", { path: p.path });
-    if (r.error) return setErr(r.error);
-    setAsking(false);
-    onRemoved();
-  };
-  const action = asking ? (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-      <Typography variant="body2">Remove from board?</Typography>
-      <Button size="small" color="error" variant="contained" onClick={remove}>Confirm</Button>
-      <Button size="small" onClick={() => setAsking(false)}>Cancel</Button>
-    </Stack>
-  ) : <Button size="small" color="inherit" onClick={() => setAsking(true)}>Remove</Button>;
-  return (
-    <ListItem disablePadding divider={divider}>
-      <ListItemButton component="a" href={projectHref(p.path)}>
-        <ListItemText
-          primary={<><Typography component="span" sx={{ fontWeight: "bold", mr: 1 }}>{p.name}</Typography>
-            <Typography component="span" variant="body2" color="text.secondary">{tilde(p.path, home)}</Typography></>}
-          secondary={<><Stats p={p} />{err && <Typography variant="body2" color="error">{err}</Typography>}</>}
-          slotProps={{ secondary: { component: "div" } }}
-        />
-      </ListItemButton>
-      <Box sx={{ px: 2, flexShrink: 0 }}>{action}</Box>
-    </ListItem>
+    <span style={{ display: "block", marginTop: 6 }}>
+      {total > 0 && (
+        <ProgressBar className="kou-bar" barSize="small" aria-label={`${s.closed || 0} of ${total} closed`}>
+          {STATUSES.filter((k) => s[k]).map((k) => <ProgressBar.Item key={k} progress={(s[k] / total) * 100} bg={BAR[k]} aria-label={`${STATUS_TITLES[k]} ${s[k]}`} />)}
+        </ProgressBar>
+      )}
+      <span style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+        {STATUSES.filter((k) => k !== "deferred" || s[k]).map((k) => (
+          <Text key={k} size="small" style={{ ...muted, display: "inline-flex", gap: 4, alignItems: "center" }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: statusColor(k) }} />{STATUS_TITLES[k].toLowerCase()} {s[k] ?? 0}
+          </Text>
+        ))}
+        <Label variant={agents ? "success" : "secondary"}>
+          <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>
+        </Label>
+        {waiting > 0 && <Label variant="attention">{`${waiting} waiting on you`}</Label>}
+        {live.map((e) => <Budget key={e.id} b={e.budget} />)}
+        {s.updated && <Text size="small" style={muted}>updated {ago(s.updated)}</Text>}
+      </span>
+    </span>
   );
 }
 
 export default function Home({ projects, home, loaded, onAdd, refresh }) {
   const [q, setQ] = useState("");
+  const [removing, setRemoving] = useState(null);
+  const [err, setErr] = useState("");
   const sorted = [...projects].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   const needle = q.trim().toLowerCase();
   const shown = needle ? sorted.filter((p) => `${p.name}\n${p.path}\n${tilde(p.path, home)}`.toLowerCase().includes(needle)) : sorted;
+  const remove = async (gesture) => {
+    const p = removing;
+    setRemoving(null);
+    if (gesture !== "confirm") return;
+    const r = await post("/api/projects/remove", { path: p.path });
+    if (r.error) setErr(r.error); else { setErr(""); refresh(); }
+  };
   return (
-    <Container maxWidth="md" sx={{ py: 2, flex: 1, display: "flex", flexDirection: "column" }}>
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
-        <TextField size="small" fullWidth placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)}
-          slotProps={{ htmlInput: { "aria-label": "Filter projects" } }} />
-        <Button variant="contained" onClick={onAdd}>Add</Button>
-      </Stack>
+    <div style={{ flex: 1, width: "100%", maxWidth: 960, margin: "0 auto", padding: "0 16px 16px", display: "flex", flexDirection: "column" }}>
+      <Mascot />
+      <div style={{ textAlign: "center", marginBottom: 24 }}>
+        <Heading as="h1" style={{ fontSize: 28, letterSpacing: "-0.02em" }}>Koujou board</Heading>
+        <Text style={{ ...muted, display: "block", marginTop: 4 }}>Every beads project on this machine, live.</Text>
+      </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <TextInput block leadingVisual={SearchIcon} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button variant="primary" leadingVisual={PlusIcon} onClick={onAdd}>Add</Button>
+      </div>
+      {err && <div style={{ marginBottom: 8 }}><Banner title="Could not remove" variant="critical" description={err} /></div>}
       {!loaded ? <Loading /> : !projects.length ? (
-        <Alert severity="info">No projects on the board yet. Press <b>Add</b> to add a folder.</Alert>
-      ) : (
-        <Box>
-          {shown.length > 0 && (
-            <Paper variant="outlined">
-              <List disablePadding>
-                {shown.map((p, i) => <Row key={p.path} p={p} home={home} onRemoved={refresh} divider={i < shown.length - 1} />)}
-              </List>
-            </Paper>
-          )}
-          {!shown.length && <Alert severity="info">No project matches “{q}”.</Alert>}
-        </Box>
+        <Banner title="No projects" variant="info" description={<>No projects on the board yet. Press <b>Add</b> to add a folder.</>} />
+      ) : shown.length ? (
+        <div className="kou-in" style={{ border: "1px solid var(--borderColor-default)", borderRadius: 8, boxShadow: "var(--shadow-resting-small)", background: "var(--bgColor-default)" }}>
+          <ActionList showDividers>
+            {shown.map((p) => (
+              <ActionList.LinkItem key={p.path} href={projectHref(p.path)}>
+                <ActionList.LeadingVisual><RepoIcon /></ActionList.LeadingVisual>
+                <span style={{ fontWeight: 600, color: "var(--fgColor-accent)", marginRight: 8 }}>{p.name}</span>
+                <Text size="small" style={muted}>{tilde(p.path, home)}</Text>
+                <ActionList.Description variant="block"><Stats p={p} /></ActionList.Description>
+                <ActionList.TrailingAction label={`Remove ${p.name} from the board`} icon={TrashIcon}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRemoving(p); }} />
+              </ActionList.LinkItem>
+            ))}
+          </ActionList>
+        </div>
+      ) : <Banner title="No match" variant="info" description={<>No project matches “{q}”.</>} />}
+      {removing && (
+        <ConfirmationDialog title="Remove from board?" confirmButtonContent="Remove" confirmButtonType="danger" onClose={remove}>
+          {removing.name} leaves the board. The folder and its beads are not touched.
+        </ConfirmationDialog>
       )}
-    </Container>
+    </div>
   );
 }

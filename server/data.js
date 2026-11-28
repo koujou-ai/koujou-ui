@@ -1,5 +1,5 @@
 // Reads a beads project (one `bd export`) and turns it into kanban columns. No dependencies.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -164,11 +164,43 @@ export function projectData(path, name, now = Date.now()) {
     const kids = issues.filter((d) => parent.get(d.id) === e.id && d.issue_type !== "epic");
     e.budget = budget(path, byId.get(e.id), kids, now);
   }
+  // Every issue, light, for the page's tree view: its parent (parent-child) and the open issues it waits on (blocks).
+  const nodes = issues.filter((d) => !(d.labels || []).includes("factory:run")).map((d) => ({
+    id: d.id, title: d.title || "", type: d.issue_type || "task", status: status(d, byId), priority: num(d.priority ?? 9),
+    parent: byId.has(parent.get(d.id)) ? parent.get(d.id) : null,
+    waits: (d.dependencies || []).filter((dep) => dep.type === "blocks" && dep.issue_id === d.id && byId.get(dep.depends_on_id)
+      && byId.get(dep.depends_on_id).status !== "closed").map((dep) => dep.depends_on_id),
+    agents: liveAgents(d.metadata, now).length,
+  })).sort((x, y) => x.priority - y.priority || x.id.localeCompare(y.id));
   cards.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   const rank = { in_progress: 0, open: 1 };
   return {
-    name, path, beads: true, stats, cards,
+    name, path, beads: true, stats, cards, nodes,
     asks: cards.filter((c) => c.held.length).map((c) => ({ id: c.id, title: c.title, why: c.held.join(", ") })),
     epics: [...epics.values()].sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2) || a.id.localeCompare(b.id)),
+  };
+}
+
+// Everything the board knows about one issue, for the page's details dialog: the issue as `bd show` gives it (with
+// its dependencies reduced to id, title, status, type and kind), its children and its comments. Read-only.
+export const ISSUE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/;
+export async function issueDetail(path, id) {
+  if (!ISSUE_ID.test(id)) throw new Error("bad issue id");
+  // The three reads run at once and off the event loop: each bd call takes about a second.
+  const bd = (args) => new Promise((ok, no) => execFile("bd", args, { cwd: path, timeout: 30_000, maxBuffer: 32 << 20 },
+    (err, out) => { if (err) return no(err); try { ok(JSON.parse(out || "null")); } catch (e) { no(e); } }));
+  const [shown, kids, notes] = await Promise.all([
+    bd(["show", id, "--json"]),
+    bd(["list", "--parent", id, "--all", "--json"]).catch(() => []),
+    bd(["comments", id, "--json"]).catch(() => []),
+  ]);
+  const issue = Array.isArray(shown) ? shown[0] : shown;
+  if (!issue || issue.id !== id) throw new Error(`no issue ${id}`);
+  const brief = (d) => ({ id: d.id, title: d.title || "", status: d.status, type: d.issue_type || "", kind: d.dependency_type || null });
+  issue.dependencies = (issue.dependencies || []).map(brief);
+  return {
+    issue,
+    children: (kids || []).map(brief),
+    comments: (notes || []).map((c) => ({ author: c.author, text: c.text, created_at: c.created_at })),
   };
 }

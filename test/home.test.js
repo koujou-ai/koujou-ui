@@ -196,3 +196,36 @@ test("kou-y5h: a path with a line break is refused and cannot write a second reg
   assert.equal((await post("/api/workspaces", { workspaces: ["/tmp\n/Users"] })).status, 400);
   assert.equal(registry(), before);
 });
+
+test("kou-dtl: /api/issue returns one issue in full with its children and comments, only for a board project and with the header", { skip: !hasBd && "bd not installed" }, async () => {
+  await demo();
+  const get = (q, h = { "X-Koujou": "1" }) => fetch(`${base}/api/issue?${new URLSearchParams(q)}`, { headers: h });
+  assert.equal((await get({ path: proj, id: ids.epic }, {})).status, 403, "no header must be refused");
+  assert.equal((await get({ path: plain + "-not-on-board", id: ids.epic })).status, 404);
+  assert.equal((await get({ path: proj, id: "--help" })).status, 400, "an id that reads as a flag must be refused");
+  assert.equal((await get({ path: proj, id: "dm-nope" })).status, 404);
+  execFileSync("bd", ["comments", "add", ids.kid, "a note for the dialog"], { cwd: proj });
+  const kid = await (await get({ path: proj, id: ids.kid })).json();
+  assert.equal(kid.issue.id, ids.kid);
+  assert.equal(kid.issue.title, "Open kid");
+  assert.equal(kid.issue.metadata.deployed_at, "2026-11-27T10:00:00Z");
+  assert.ok(kid.issue.created_at, "no created_at");
+  assert.ok(kid.issue.dependencies.some((d) => d.id === ids.epic && d.kind === "parent-child"), "parent epic missing");
+  assert.equal(kid.comments.length, 1);
+  assert.equal(kid.comments[0].text, "a note for the dialog");
+  const epic = await (await get({ path: proj, id: ids.epic })).json();
+  assert.deepEqual(epic.children.map((c) => c.id).sort(), [ids.done, ids.kid].sort());
+});
+
+test("kou-tree: nodes lists every issue with type, status, parent and the open issues it waits on", { skip: !hasBd && "bd not installed" }, async () => {
+  const p = await demo();
+  const by = Object.fromEntries(p.nodes.map((n) => [n.id, n]));
+  assert.equal(p.nodes.length, 9, "every issue, epics and old closed ones included");
+  assert.deepEqual([by[ids.epic].type, by[ids.epic].parent], ["epic", null]);
+  assert.deepEqual([by[ids.kid].type, by[ids.kid].parent, by[ids.kid].status], ["task", ids.epic, "open"]);
+  assert.equal(by[ids.done].parent, ids.epic);
+  assert.equal(by[ids.oldClosed].status, "closed");
+  assert.deepEqual(by[ids.blocked].waits, [ids.kid]);
+  assert.deepEqual(by[ids.kid].waits, []);
+  assert.equal(by[ids.hooked].agents, 1);
+});

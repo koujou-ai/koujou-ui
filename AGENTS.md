@@ -127,7 +127,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 |---|---|---|
 | CLI and HTTP server | Registry (add/remove/discover), `data.json` snapshot (4 s cache), static page, background/LaunchAgent lifecycle, terminal view | `server/cli.js` |
 | Board data | One `bd export` per project → cards (beads status, factory column and stage), epics with children, stats, live agents, epic budgets | `server/data.js` |
-| Page | React on Material UI (default look; `theme.js` only for light/dark from the OS and status colours; no hand-written CSS), hash-routed, a spinner until the first data: home list of projects with stats, filter, Add dialog (path field + workspace finds) and inline Remove (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, an Epics lane (Show open/closed/all, default open) then five beads-status lanes of child tasks, or with Group by epic one section per shown epic with its five lanes and a last No epic section; expandable epic cards; view, show filter and expanded epics remembered per project in localStorage (`Board.jsx`); polls `data.json` every 5 s | `web/src/` → `dist/` |
+| Page | React on Primer, GitHub's design system (its light and dark themes follow the OS; layout is inline styles on Primer's tokens; `polish.css` holds only motion and hover; view changes cross-fade with the View Transitions API), hash-routed, a spinner until the first data: home with the mascot (`Mascot.jsx`: an SVG robot whose eyes follow the pointer, still under reduced motion), the list of projects with stats and agents working, filter, Add dialog and Remove with a confirmation (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, an Epics lane (Show open/closed/all, default open) then five beads-status lanes that each scroll on their own, or with Group by epic one section per shown epic (holding its sub-epics' tasks) and a last Unknown tasks section (`Board.jsx`); a Board/Tree switch, where Tree (`Tree.jsx`) shows every bead under the project root by parent, collapsed by default, with type, status, what it waits on and children closed; any card, tree row, epic or child opens the issue dialog (`Issue.jsx`: fields, times, epic, children, depends-on, metadata, comments, from `/api/issue`); view, show filter and expanded epics remembered per project in localStorage; polls `data.json` every 5 s | `web/src/` → `dist/` |
 
 ### Data model
 - Registry: `$KOUJOU_STATE/projects` (one absolute path a line, any existing folder, beads or not; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
@@ -139,8 +139,8 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 3. **Open a project:** home row → `#/p/<encoded path>` → `Board` renders that project from the same `data.json`.
 
 ### Interfaces
-- `GET /data.json` `{generated, columns, titles, projects:[{name, path, beads, error?, stats, cards, asks, epics}]}`: `beads:false` (no `.beads/`) has `stats:null` and empty lists; `stats {open, in_progress, blocked, deferred, closed, waiting, agents, updated}` over all non-epic issues; each card adds `status` (beads status: hooked→in_progress, pinned→open, open with an unclosed blocker→blocked) and `stage` (`built|merged|awaiting merge|PR merged|deployed|null`); `epics` holds every epic with `status, priority, children:[{id, title, status}], done, total` (and `budget` when in progress)
-- `GET /api/discover`, `GET /api/browse?path=` (`{path, parent, home, dirs:[{name, path, beads}]}`), `POST /api/projects/add|remove {path}` (add: any existing folder, else 400), `POST /api/workspaces {workspaces}` (POST and browse need `X-Koujou: 1`)
+- `GET /data.json` `{generated, columns, titles, projects:[{name, path, beads, error?, stats, cards, asks, epics}]}`: `beads:false` (no `.beads/`) has `stats:null` and empty lists; `stats {open, in_progress, blocked, deferred, closed, waiting, agents, updated}` over all non-epic issues; each card adds `status` (beads status: hooked→in_progress, pinned→open, open with an unclosed blocker→blocked) and `stage` (`built|merged|awaiting merge|PR merged|deployed|null`); `nodes` holds every issue lightly (`id, title, type, status, priority, parent, waits, agents`) for the tree; `epics` holds every epic with `status, priority, children:[{id, title, status}], done, total` (and `budget` when in progress)
+- `GET /api/discover`, `GET /api/browse?path=` (`{path, parent, home, dirs:[{name, path, beads}]}`), `POST /api/projects/add|remove {path}` (add: any existing folder, else 400), `POST /api/workspaces {workspaces}`, `GET /api/issue?path=&id=` (`{issue, children, comments}` for one issue of a board project: `bd show`, `bd list --parent`, `bd comments`; read-only) (POST, browse and issue need `X-Koujou: 1`)
 - CLI: `koujou-ui start|stop|status|install|uninstall|tui|add|remove|list|workspace|serve`
 
 ### External dependencies
@@ -149,8 +149,8 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 | `bd` CLI | reading issues | PATH | a throwaway beads project |
 
 ### Decisions that constrain changes
-- No server dependencies; `dist/` committed so a git install needs no build. The page's libraries (React, MUI, emotion) are dev dependencies, since they only reach `dist/`.
-- The owner does not want custom styling: use MUI components and its defaults, not bespoke CSS.
+- No server dependencies; `dist/` committed so a git install needs no build. The page's libraries (React, Primer) are dev dependencies, since they only reach `dist/`.
+- The owner does not want custom styling: use the design system's components and tokens (Primer on this branch), not bespoke CSS. The mascot is the one hand-drawn piece, asked for by the owner.
 - The page's columns are beads statuses; the factory columns (`column` on each card) remain for `koujou-ui tui`. Time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
 
 ### In progress

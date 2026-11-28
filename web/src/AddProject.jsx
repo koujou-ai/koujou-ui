@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText,
-  Paper, Stack, TextField, Typography,
-} from "@mui/material";
+import { Banner, Button, Dialog, FormControl, Text, TextInput, Textarea } from "@primer/react";
 import { get, post, tilde } from "./util.jsx";
 
 // The Add dialog: type a folder's path, or pick one of the beads projects found under the workspace folders.
-export default function AddProject({ open, onClose, refresh, home }) {
+export default function AddProject({ onClose, refresh, home }) {
   const [path, setPath] = useState("");
   const [err, setErr] = useState("");
   const [found, setFound] = useState(null);
@@ -19,8 +16,7 @@ export default function AddProject({ open, onClose, refresh, home }) {
     setFound(d.found || []); setWs((d.workspaces || []).join("\n"));
     setWsErr(d.error || "");
   }, []);
-
-  useEffect(() => { if (open) { setPath(""); setErr(""); discover(); } }, [open, discover]);
+  useEffect(() => { discover(); }, [discover]);
 
   const add = async (p, close) => {
     const r = await post("/api/projects/add", { path: p });
@@ -29,43 +25,35 @@ export default function AddProject({ open, onClose, refresh, home }) {
     if (close) onClose(); else discover();
     return "";
   };
+  const line = { display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", padding: "6px 12px" };
+  const saveFolders = async () => { const r = await post("/api/workspaces", { workspaces: ws.split("\n") }); if (r.error) setWsErr(r.error); else discover(); };
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Add a project</DialogTitle>
-      <DialogContent>
-        <Stack component="form" direction="row" spacing={1} sx={{ pt: 1 }}
-          onSubmit={async (e) => { e.preventDefault(); if (path.trim()) setErr(await add(path.trim(), true)); }}>
-          <TextField size="small" fullWidth autoFocus placeholder="~/path/to/project" value={path}
-            onChange={(e) => setPath(e.target.value)} slotProps={{ htmlInput: { "aria-label": "Folder path", spellCheck: false } }} />
-          <Button type="submit" variant="contained">Add</Button>
-        </Stack>
-        {err && <Alert severity="error" sx={{ mt: 1 }}>{err}</Alert>}
+    <Dialog title="Add a project" onClose={onClose} width="large"
+      footerButtons={[{ content: "Save folders and search again", onClick: saveFolders }, { content: "Close", onClick: onClose }]}>
+      <form style={{ display: "flex", gap: 8 }} onSubmit={async (e) => { e.preventDefault(); if (path.trim()) setErr(await add(path.trim(), true)); }}>
+        <TextInput block autoFocus placeholder="~/path/to/project" value={path} aria-label="Folder path" spellCheck={false}
+          onChange={(e) => setPath(e.target.value)} />
+        <Button type="submit" variant="primary">Add</Button>
+      </form>
+      {err && <div style={{ marginTop: 8 }}><Banner title="Could not add" variant="critical" description={err} /></div>}
 
-        <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>Found in your workspace</Typography>
-        <Paper variant="outlined">
-          <List dense disablePadding>
-            {found === null ? <ListItem><ListItemText secondary="looking…" /></ListItem>
-              : found.length ? found.map((f, i) => (
-                <ListItem key={f} divider={i < found.length - 1}>
-                  <ListItemText primary={tilde(f, home)} sx={{ wordBreak: "break-all" }} />
-                  <Button size="small" onClick={async () => setWsErr(await add(f, false))}>Add</Button>
-                </ListItem>
-              )) : <ListItem><ListItemText secondary="nothing new found" /></ListItem>}
-          </List>
-        </Paper>
-        <Box sx={{ mt: 3 }}>
-          <TextField fullWidth multiline minRows={3} label="Workspace folders searched (one a line, up to three levels deep)"
-            value={ws} onChange={(e) => setWs(e.target.value)} slotProps={{ htmlInput: { spellCheck: false } }} />
-        </Box>
-        {wsErr && <Alert severity="error" sx={{ mt: 1 }}>{wsErr}</Alert>}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={async () => { const r = await post("/api/workspaces", { workspaces: ws.split("\n") }); if (r.error) setWsErr(r.error); else discover(); }}>
-          Save folders and search again
-        </Button>
-        <Box sx={{ flex: 1 }} />
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
+      <div style={{ fontWeight: 600, margin: "24px 0 8px" }}>Found in your workspace</div>
+      <div style={{ border: "1px solid var(--borderColor-default)", borderRadius: 6 }}>
+        {found === null ? <div style={line}><Text size="small" style={{ color: "var(--fgColor-muted)" }}>looking…</Text></div>
+          : found.length ? found.map((f, i) => (
+            <div key={f} style={{ ...line, borderTop: i ? "1px solid var(--borderColor-muted)" : undefined }}>
+              <Text size="small" style={{ wordBreak: "break-all" }}>{tilde(f, home)}</Text>
+              <Button size="small" onClick={async () => setWsErr(await add(f, false))}>Add</Button>
+            </div>
+          )) : <div style={line}><Text size="small" style={{ color: "var(--fgColor-muted)" }}>nothing new found</Text></div>}
+      </div>
+      <div style={{ marginTop: 24 }}>
+        <FormControl>
+          <FormControl.Label>Workspace folders searched (one a line, up to three levels deep)</FormControl.Label>
+          <Textarea block rows={3} spellCheck={false} value={ws} onChange={(e) => setWs(e.target.value)} />
+        </FormControl>
+      </div>
+      {wsErr && <div style={{ marginTop: 8 }}><Banner title="Problem" variant="critical" description={wsErr} /></div>}
     </Dialog>
   );
 }

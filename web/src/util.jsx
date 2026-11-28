@@ -1,4 +1,5 @@
-import { Box, Chip, CircularProgress } from "@mui/material";
+import { flushSync } from "react-dom";
+import { Label, Spinner } from "@primer/react";
 // Small helpers shared by the page's views.
 export const REFRESH_MS = 5000;
 
@@ -50,21 +51,38 @@ export const statusOf = (x) => (STATUSES.includes(x?.status) ? x.status : LEGACY
 
 export function Agents({ list }) {
   return (list || []).map((a, i) => (
-    <Chip key={i} size="small" variant="outlined" color={a.over ? "error" : "success"} label={`${a.role} ${a.min}m${a.over ? " · over box" : ""}`} />
+    <Label key={i} variant={a.over ? "danger" : "success"}>{`${a.role} ${a.min}m${a.over ? " · over box" : ""}`}</Label>
   ));
 }
 
 export function Budget({ b }) {
   if (!b) return null;
-  return <Chip size="small" variant="outlined" color={b.over ? "error" : "default"}
-    label={`${b.agents}/${b.agentBudget} agents · ${b.hours}/${b.hourBudget}h${b.over ? " · over budget" : ""}`} />;
+  return <Label variant={b.over ? "danger" : "secondary"}>
+    {`${b.agents}/${b.agentBudget} agents · ${b.hours}/${b.hourBudget}h${b.over ? " · over budget" : ""}`}</Label>;
 }
 
 // Shown until the first data.json arrives, so a slow first load is never a blank page.
 export function Loading() {
   return (
-    <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
-      <CircularProgress aria-label="Loading" />
-    </Box>
+    <div role="status" style={{ flex: 1, minHeight: "50vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Spinner size="large" srText="Loading" />
+    </div>
   );
+}
+
+export const when = (iso) => { const t = Date.parse(iso || ""); return t ? new Date(t).toLocaleString() : ""; };
+// The time between two stamps, in the largest sensible unit.
+export function span(a, b) {
+  const s = (Date.parse(b || "") - Date.parse(a || "")) / 1000;
+  if (!Number.isFinite(s) || s < 0) return "";
+  if (s < 90) return `${Math.round(s)}s`;
+  if (s < 5400) return `${Math.round(s / 60)}m`;
+  if (s < 172800) return `${Math.round(s / 360) / 10}h`;
+  return `${Math.round(s / 8640) / 10}d`;
+}
+
+// Run a state change inside a view transition where the browser has them, so pages and views cross-fade.
+export function fluid(change) {
+  if (typeof document !== "undefined" && document.startViewTransition) document.startViewTransition(() => flushSync(change));
+  else change();
 }

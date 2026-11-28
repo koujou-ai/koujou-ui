@@ -1,11 +1,6 @@
-import { createTheme } from "@mui/material/styles";
-
-// MUI's default look. Light and dark follow the OS (a prefers-color-scheme media query); nothing else is themed.
-export const theme = createTheme({
-  cssVariables: { colorSchemeSelector: "media" },
-  colorSchemes: { light: true, dark: true },
-});
-
-// Each beads status takes a colour from the theme palette.
-export const STATUS_COLOR = { open: "info", in_progress: "primary", blocked: "warning", deferred: "secondary", closed: "grey" };
-export const statusColor = (s) => (STATUS_COLOR[s] === "grey" ? "grey.500" : `${STATUS_COLOR[s] || "info"}.main`);
+// Primer (GitHub's design system) with its own light and dark themes, following the OS (data-color-mode="auto" on
+// <html>). Nothing is themed here; each beads status only takes one of Primer's colour tokens.
+export const STATUS_COLOR = { open: "open", in_progress: "accent", blocked: "danger", deferred: "attention", closed: "done" };
+export const statusColor = (s) => `var(--fgColor-${STATUS_COLOR[s] || "muted"})`;
+// The same token as a Label variant.
+export const STATUS_LABEL = { open: "success", in_progress: "accent", blocked: "danger", deferred: "attention", closed: "done" };
