@@ -36,7 +36,7 @@ export default function App() {
     <ThemeProvider colorMode="auto">
       <BaseStyles>
         <div style={{ ...(where.page === "home" ? { minHeight: "100vh" } : { height: "100vh", overflow: "hidden" }), display: "flex", flexDirection: "column", background: "var(--bgColor-default)", color: "var(--fgColor-default)" }}>
-          <header className="kou-header" style={{ position: "sticky", top: 0, zIndex: 10, flexShrink: 0,
+          <header className="kou-header" style={{ position: "sticky", top: 0, zIndex: 1, flexShrink: 0,
             background: "color-mix(in srgb, var(--bgColor-muted) 82%, transparent)" }}>
             <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "4px 16px 0" }}>
               <a href="#/" aria-label="Koujou UI, all projects" style={{ display: "flex", gap: 12, alignItems: "flex-end", flex: 1, color: "inherit", textDecoration: "none" }}>

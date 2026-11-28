@@ -93,3 +93,10 @@ test("kou-busy: adding and removing a project show a loading state until the boa
   assert.match(home, /loading=\{leaving === p\.path\}/, "Remove does not spin while removing");
   assert.match(home, /await refresh\(\)[\s\S]*finally \{ setLeaving\(""\); \}/, "removing stops spinning before the board is refreshed");
 });
+
+test("kou-nav: the sticky navbar stays under dialogs (they once opened half hidden behind it)", () => {
+  const app = readFileSync(join(src, "App.jsx"), "utf8");
+  const z = /className="kou-header"[^>]*zIndex: (\d+)/.exec(app);
+  assert.ok(z, "the navbar has no z-index of its own");
+  assert.ok(Number(z[1]) <= 1, `navbar z-index ${z[1]} is above Primer's dialog layer`);
+});
