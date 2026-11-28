@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ActionList, Banner, Button, ConfirmationDialog, Heading, Label, ProgressBar, Text, TextInput } from "@primer/react";
 import { CpuIcon, PlusIcon, RepoIcon, SearchIcon, TrashIcon } from "@primer/octicons-react";
-import Factory from "./Factory.jsx";
 import { Paper } from "./Pixels.jsx";
 import { statusColor } from "./theme.js";
 import { Budget, Loading, STATUSES, STATUS_TITLES, Working, ago, post, projectHref, tilde } from "./util.jsx";
@@ -64,11 +63,10 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
   };
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-      <Factory />
       <Paper style={{ flex: 1 }}>
       <div style={{ position: "relative", width: "100%", maxWidth: 960, margin: "0 auto", padding: "40px 16px 48px", display: "flex", flexDirection: "column" }}>
       <div style={{ textAlign: "center", marginBottom: 24 }}>
-        <Heading as="h1" style={{ fontSize: 28, letterSpacing: "-0.02em" }}>Koujou board</Heading>
+        <Heading as="h1" style={{ fontSize: 28, letterSpacing: "-0.02em" }}>Projects</Heading>
         <Text style={{ ...muted, display: "block", marginTop: 4 }}>Every beads project on this machine, live.</Text>
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>

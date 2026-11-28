@@ -4,7 +4,6 @@ import { stillMotion } from "./Pixels.jsx";
 // The board's emblem: a factory (koujou means factory) drawn in pixels, standing on the coloured rail. It builds
 // itself row by row when the page opens, its windows change colour, and its chimneys puff smoke one cell at a time,
 // leaning towards the pointer. Decorative; a still picture when the OS asks for reduced motion.
-const CELL = 8, SKY = 7;
 const MAP = [
   "...CC...................",
   "...SS...................",
@@ -28,7 +27,10 @@ const COLS = MAP[0].length, ROWS = MAP.length;
 const rnd = (n) => Math.floor(Math.random() * n);
 const pick = (list) => list[rnd(list.length)];
 
-export default function Factory() {
+export const Rail = () => <div aria-hidden="true" style={{ height: 3, display: "flex" }}>{RAIL.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}</div>;
+
+// cell: the size of one pixel; sky: rows of empty air above the tallest chimney, for the smoke.
+export default function Factory({ cell: CELL = 8, sky: SKY = 7, rail = true }) {
   const still = stillMotion();
   const box = useRef(null);
   const lean = useRef(0);
@@ -54,7 +56,7 @@ export default function Factory() {
     }, 480);
     window.addEventListener("pointermove", move, { passive: true });
     return () => { clearInterval(windows); clearInterval(puff); window.removeEventListener("pointermove", move); };
-  }, [still]);
+  }, [still, SKY]);
   const cells = [];
   MAP.forEach((line, y) => [...line].forEach((ch, x) => {
     if (ch === ".") return;
@@ -64,7 +66,7 @@ export default function Factory() {
   }));
   return (
     <div aria-hidden="true">
-      <div ref={box} style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
+      <div ref={box} style={{ display: "flex", justifyContent: "center", paddingTop: rail ? 12 : 0 }}>
         <svg width={COLS * CELL} height={(ROWS + SKY) * CELL} style={{ display: "block" }}>
           {cells}
           {smoke.map((p) => (
@@ -72,7 +74,7 @@ export default function Factory() {
           ))}
         </svg>
       </div>
-      <div style={{ height: 4, display: "flex" }}>{RAIL.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}</div>
+      {rail && <Rail />}
     </div>
   );
 }
