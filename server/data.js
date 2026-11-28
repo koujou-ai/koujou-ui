@@ -77,7 +77,8 @@ export function liveAgents(meta = {}, now = Date.now()) {
     const done = ts(meta[DONE_STAMP[role]]);
     if (done && done >= t) return [];
     const min = Math.floor((now - t) / 60000);
-    return [{ role, min, over: min > (BOX[role] ?? 60) }];
+    const box = BOX[role] ?? 60;
+    return [{ role, min, box, over: min > box, since: new Date(t).toISOString() }];
   });
 }
 
