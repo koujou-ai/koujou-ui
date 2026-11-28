@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActionList, Banner, Button, ConfirmationDialog, Heading, Label, ProgressBar, Text, TextInput } from "@primer/react";
 import { CpuIcon, PlusIcon, RepoIcon, SearchIcon, TrashIcon } from "@primer/octicons-react";
 import Mascot from "./Mascot.jsx";
+import { Blocks, PixelField, paper } from "./Pixels.jsx";
 import { statusColor } from "./theme.js";
 import { Budget, Loading, STATUSES, STATUS_TITLES, ago, post, projectHref, tilde } from "./util.jsx";
 
@@ -57,15 +58,18 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
     if (r.error) setErr(r.error); else { setErr(""); refresh(); }
   };
   return (
-    <div style={{ flex: 1, width: "100%", maxWidth: 960, margin: "0 auto", padding: "0 16px 16px", display: "flex", flexDirection: "column" }}>
+    <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
       <Mascot />
+      <div style={{ ...paper, position: "relative", flex: 1 }}>
+      <PixelField /><Blocks side="left" /><Blocks side="right" />
+      <div style={{ position: "relative", width: "100%", maxWidth: 960, margin: "0 auto", padding: "40px 16px 48px", display: "flex", flexDirection: "column" }}>
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <Heading as="h1" style={{ fontSize: 28, letterSpacing: "-0.02em" }}>Koujou board</Heading>
         <Text style={{ ...muted, display: "block", marginTop: 4 }}>Every beads project on this machine, live.</Text>
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <TextInput block leadingVisual={SearchIcon} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Button variant="primary" leadingVisual={PlusIcon} onClick={onAdd}>Add</Button>
+        <TextInput block size="large" leadingVisual={SearchIcon} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button variant="primary" size="large" leadingVisual={PlusIcon} onClick={onAdd}>Add</Button>
       </div>
       {err && <div style={{ marginBottom: 8 }}><Banner title="Could not remove" variant="critical" description={err} /></div>}
       {!loaded ? <Loading /> : !projects.length ? (
@@ -91,6 +95,8 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
           {removing.name} leaves the board. The folder and its beads are not touched.
         </ConfirmationDialog>
       )}
+      </div>
+      </div>
     </div>
   );
 }

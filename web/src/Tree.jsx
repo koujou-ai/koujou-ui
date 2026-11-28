@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, CounterLabel, Label, TreeView } from "@primer/react";
+import { Button, CounterLabel, Label, SegmentedControl, TreeView } from "@primer/react";
 import { BlockedIcon, BugIcon, ClockIcon, FoldIcon, IssueClosedIcon, IssueOpenedIcon, MilestoneIcon, RepoIcon, SyncIcon, UnfoldIcon } from "@primer/octicons-react";
 import { STATUS_LABEL, statusColor } from "./theme.js";
 import { STATUS_TITLES, statusOf, store } from "./util.jsx";
@@ -15,7 +15,9 @@ function icon(n) {
 
 // The beads view: every issue as a tree by parent, collapsed until opened. A row says what the issue is (epic, task,
 // bug…), its status and what it still waits on; clicking it opens the details, the chevron opens its children.
-export default function Tree({ p, show, query, open }) {
+const SHOWS = [["open", "Open"], ["closed", "Closed"], ["all", "All"]];
+
+export default function Tree({ p, show, setShow, query, open }) {
   const key = "tree:" + p.path;
   const [openIds, setOpenIds] = useState(() => new Set(store.get(key, [])));
   const nodes = p.nodes || [];
@@ -71,7 +73,11 @@ export default function Tree({ p, show, query, open }) {
   const top = roots.filter((n) => seen.has(n.id));
   return (
     <div className="kou-in" style={{ maxWidth: 1100, width: "100%", margin: "0 auto" }}>
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginBottom: 8 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+        <SegmentedControl aria-label="Which beads" size="small" onChange={(n) => setShow(SHOWS[n][0])}>
+          {SHOWS.map(([v, label]) => <SegmentedControl.Button key={v} selected={show === v}>{label}</SegmentedControl.Button>)}
+        </SegmentedControl>
+        <span style={{ flex: 1 }} />
         <Button size="small" variant="invisible" leadingVisual={UnfoldIcon} onClick={() => set(new Set(parents))}>Expand all</Button>
         <Button size="small" variant="invisible" leadingVisual={FoldIcon} onClick={() => set(new Set())}>Collapse all</Button>
       </div>

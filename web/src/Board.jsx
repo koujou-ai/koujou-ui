@@ -195,9 +195,11 @@ export default function Board({ p }) {
           <SegmentedControl.Button selected={mode === "board"} leadingVisual={ProjectIcon}>Board</SegmentedControl.Button>
           <SegmentedControl.Button selected={mode === "tree"} leadingVisual={WorkflowIcon}>Tree</SegmentedControl.Button>
         </SegmentedControl>
-        <SegmentedControl aria-label="Which epics" size="small" onChange={(n) => setShow(SHOWS[n][0])}>
-          {SHOWS.map(([v, label]) => <SegmentedControl.Button key={v} selected={showing === v}>{label}</SegmentedControl.Button>)}
-        </SegmentedControl>
+        {mode === "board" && (
+          <SegmentedControl aria-label="Which epics" size="small" onChange={(n) => setShow(SHOWS[n][0])}>
+            {SHOWS.map(([v, label]) => <SegmentedControl.Button key={v} selected={showing === v}>{label}</SegmentedControl.Button>)}
+          </SegmentedControl>
+        )}
         {mode === "board" && (
           <div style={row}>
             <span id="group-by-epic" style={{ fontSize: 14 }}>Group by epic</span>
@@ -218,7 +220,7 @@ export default function Board({ p }) {
       {p.error && <Banner title="Could not read beads" variant="critical" description={p.error} />}
       {mode === "tree" ? (
         <main className="kou-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-          <Tree p={p} show={showing} query={query} open={setDetail} />
+          <Tree p={p} show={showing} setShow={setShow} query={query} open={setDetail} />
         </main>
       ) : grouped ? (
         <main className="kou-scroll" style={{ display: "flex", flexDirection: "column", gap: 32, flex: 1, minHeight: 0, overflowY: "auto" }}>
