@@ -46,7 +46,7 @@ Known gaps in the gate: the React page has no automated tests (only the server a
 
 ## Validation
 
-Start the server from the worktree (`KOUJOU_STATE=$(mktemp -d) node server/cli.js serve --port <p>`), make a throwaway beads project (`git init && bd init --non-interactive --prefix t`, then `bd create …`), add it through the page, and use the page in Playwright.
+Start the server from the worktree (`KOUJOU_STATE=$(mktemp -d) node server/cli.js serve --port <p>`), make a throwaway beads project (`koujou demo <dir>`: epics, a live agent, blocked tasks, an ask, closed work), add it through the page, and use the page in Playwright. For screenshots that go in the repository, also start the server with `HOME=<tmp dir>` and put the demo projects under it, so paths read `~/code/<name>`.
 Never use: the real `~/.koujou` registry for add/remove tests (it is the owner's live board list).
 
 ## Test map
@@ -55,7 +55,7 @@ Never use: the real `~/.koujou` registry for add/remove tests (it is the owner's
 |---|---|---|---|---|
 | Registry (`server/cli.js` add/remove/discover) | `POST /api/projects/add|remove`, `/api/workspaces` (header `X-Koujou: 1`), `koujou-ui add/remove/list` | `$KOUJOU_STATE/projects`, `$KOUJOU_STATE/workspaces` | `cat $KOUJOU_STATE/projects` | local: yes |
 | Board data (`server/data.js`) | `GET /data.json` | each project's beads (read-only) | `bd export` / `bd show <id> --json` in the project | local: yes |
-| Page (`web/src/`) | the browser at the served URL | browser `localStorage` (selected project, epic) | page state | local: yes |
+| Page (`web/src/`) | the browser at the served URL | browser `localStorage` (per project: mode, view, show filter, expanded epics and tree rows) | page state | local: yes |
 | Delivery path | `gh pr checks`, `gh pr view` | GitHub | `gh pr view <n> --json state` | gh authed |
 
 ## QA
@@ -103,6 +103,8 @@ Never use: the real `~/.koujou` registry for add/remove tests (it is the owner's
 ## Lessons
 
 - 2026-11-27 (kou-3qa): the server binds 127.0.0.1, but a DNS-rebinding page is same-origin with it, so the `X-Koujou` header alone guards nothing; every request is checked against the Host allow-list in `serve()`. Keep it when adding endpoints.
+- 2026-11-28: when the owner asks for something "like" another product, open that product in the browser and read its markup, styles and timings before building; the pixel trail took three guesses and then one measured build.
+- 2026-11-28: a small change ships with `koujou ship --deploy` from its own branch (or worktree), with a bead from `koujou direct start`.
 - 2026-11-27 (kou-3qa): validate with a throwaway `KOUJOU_STATE` and beads projects under the scratch folder; the browser shows real paths, so keep evidence out of the repo.
 
 ## Open questions

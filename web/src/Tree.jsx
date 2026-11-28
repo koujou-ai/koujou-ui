@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, CounterLabel, Label, SegmentedControl, TreeView } from "@primer/react";
 import { BlockedIcon, BugIcon, ClockIcon, FoldIcon, IssueClosedIcon, IssueOpenedIcon, MilestoneIcon, RepoIcon, SyncIcon, UnfoldIcon } from "@primer/octicons-react";
 import { STATUS_LABEL, statusColor } from "./theme.js";
-import { STATUS_TITLES, statusOf, store } from "./util.jsx";
+import { STATUS_TITLES, Working, statusOf, store } from "./util.jsx";
 
 const STATUS_ICON = { open: IssueOpenedIcon, in_progress: SyncIcon, blocked: BlockedIcon, deferred: ClockIcon, closed: IssueClosedIcon };
 const mono = { fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)", marginRight: 8 };
@@ -21,7 +21,7 @@ export default function Tree({ p, show, setShow, query, open }) {
   const key = "tree:" + p.path;
   const [openIds, setOpenIds] = useState(() => new Set(store.get(key, [])));
   const nodes = p.nodes || [];
-  const { roots, kids, seen } = useMemo(() => {
+  const { roots, kids, seen, busy } = useMemo(() => {
     const kids = new Map(), ids = new Set(nodes.map((n) => n.id));
     for (const n of nodes) {
       const up = ids.has(n.parent) ? n.parent : "";
@@ -39,7 +39,17 @@ export default function Tree({ p, show, setShow, query, open }) {
       return any;
     };
     for (const n of kids.get("") || []) walk(n);
-    return { roots: (kids.get("") || []), kids, seen };
+    // Being worked on: the issue, or something beneath it, is in progress or has an agent live on it, so a collapsed
+    // row still shows it.
+    const busy = new Set();
+    const mark = (n, depth = 0) => {
+      let any = n.agents > 0 || statusOf(n) === "in_progress";
+      if (depth < 60) for (const c of kids.get(n.id) || []) any = mark(c, depth + 1) || any;
+      if (any) busy.add(n.id);
+      return any;
+    };
+    for (const n of kids.get("") || []) mark(n);
+    return { roots: (kids.get("") || []), kids, seen, busy };
   }, [nodes, show, query]);
 
   const set = (next) => { setOpenIds(next); store.set(key, [...next]); };
@@ -54,7 +64,7 @@ export default function Tree({ p, show, setShow, query, open }) {
     return (
       <TreeView.Item key={n.id} id={`${p.path}:${n.id}`} expanded={below.length ? filtering || openIds.has(n.id) : undefined}
         onExpandedChange={(on) => toggle(n.id, on)} onSelect={() => open(n.id)}>
-        <TreeView.LeadingVisual label={`${n.type}, ${STATUS_TITLES[st]}`}>{icon(n)}</TreeView.LeadingVisual>
+        <TreeView.LeadingVisual label={`${n.type}, ${STATUS_TITLES[st]}`}>{busy.has(n.id) ? <Working /> : icon(n)}</TreeView.LeadingVisual>
         <span style={mono}>{n.id}</span>
         <span style={{ fontWeight: n.type === "epic" ? 600 : 400 }}>{n.title}</span>
         <TreeView.TrailingVisual>

@@ -5,7 +5,7 @@ import Issue from "./Issue.jsx";
 import Next from "./Next.jsx";
 import Tree from "./Tree.jsx";
 import { STATUS_LABEL, statusColor } from "./theme.js";
-import { Agents, Budget, STATUSES, STATUS_TITLES, fluid, statusOf, store } from "./util.jsx";
+import { Agents, Budget, STATUSES, STATUS_TITLES, Working, fluid, statusOf, store } from "./util.jsx";
 
 const LIMIT = 40;
 const muted = { color: "var(--fgColor-muted)" };
@@ -16,9 +16,10 @@ const cardStyle = { background: "var(--bgColor-default)", border: "1px solid var
 const Dot = ({ s }) => <span title={STATUS_TITLES[s]} style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: statusColor(s), flexShrink: 0 }} />;
 const Id = ({ children }) => <span style={{ ...muted, fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, whiteSpace: "nowrap" }}>{children}</span>;
 
-function Head({ id, type, priority }) {
+function Head({ id, type, priority, live }) {
   return (
     <div style={row}>
+      {live && <Working />}
       <Id>{id}</Id>
       {type}
       <span style={{ flex: 1 }} />
@@ -35,7 +36,7 @@ function IssueCard({ c, showEpic, open }) {
   const sub = held.length || tags.length || agents.length || c.stage || (c.epic && showEpic);
   return (
     <div {...opens(() => open(c.id))} className="kou-card kou-in" aria-label={`Open ${c.id}`} style={held.length ? { ...cardStyle, borderColor: "var(--borderColor-attention-emphasis)" } : cardStyle}>
-      <Head id={c.id} priority={c.priority} type={c.type && c.type !== "task" && <Label variant={c.type === "bug" ? "danger" : "secondary"}>{c.type}</Label>} />
+      <Head id={c.id} priority={c.priority} live={agents.length > 0 || statusOf(c) === "in_progress"} type={c.type && c.type !== "task" && <Label variant={c.type === "bug" ? "danger" : "secondary"}>{c.type}</Label>} />
       <div style={{ marginTop: 4, fontSize: 14 }}>{c.title}</div>
       {sub ? (
         <div style={{ ...row, gap: 4, flexWrap: "wrap", marginTop: 8 }}>
@@ -50,14 +51,14 @@ function IssueCard({ c, showEpic, open }) {
   );
 }
 
-function EpicCard({ e, expanded, toggle, open }) {
+function EpicCard({ e, expanded, toggle, open, live }) {
   const children = e.children || [];
   const total = e.total ?? children.length;
   const done = e.done ?? children.filter((c) => c.status === "closed").length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <div {...opens(() => open(e.id))} className="kou-card kou-in" aria-label={`Open ${e.id}`} style={cardStyle}>
-      <Head id={e.id} priority={e.priority} type={<Label variant="done">epic</Label>} />
+      <Head id={e.id} priority={e.priority} live={live} type={<Label variant="done">epic</Label>} />
       <div style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>{e.title}</div>
       <div style={{ ...row, marginTop: 8 }}>
         <div style={{ flex: 1 }}><ProgressBar progress={pct} barSize="small" bg="success.emphasis" aria-label={`${done} of ${total} children closed`} /></div>
@@ -173,7 +174,10 @@ export default function Board({ p }) {
     return <div style={{ padding: 16 }}><Banner title="No beads tracker" variant="info" description={<>No beads tracker here — run <code>koujou init</code> in {p.path} to start one.</>} /></div>;
   }
   const q = query.toLowerCase();
-  const epicCard = (e) => <EpicCard key={"e:" + e.id} e={e} expanded={expanded.includes(e.id)} toggle={() => toggle(e.id)} open={setDetail} />;
+  // An epic is being worked on when it or one of its tasks is in progress or has an agent live on it.
+  const busy = new Set((p.cards || []).filter((c) => (c.agents || []).length || statusOf(c) === "in_progress").map((c) => c.epic));
+  const epicLive = (e) => (e.agents || []).length > 0 || statusOf(e) === "in_progress" || busy.has(e.id);
+  const epicCard = (e) => <EpicCard key={"e:" + e.id} e={e} expanded={expanded.includes(e.id)} toggle={() => toggle(e.id)} open={setDetail} live={epicLive(e)} />;
   const card = (showEpic) => (c) => <IssueCard key={c.id} c={c} showEpic={typeof showEpic === "function" ? showEpic(c) : showEpic} open={setDetail} />;
   const statusLanes = (list, key, showEpic) => {
     const by = byStatus(list);
@@ -234,6 +238,7 @@ export default function Board({ p }) {
           {shownEpics.map((e) => (
             <div key={e.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ ...row, gap: 12, flexWrap: "wrap" }}>
+                {epicLive(e) && <Working />}
                 <Heading as="h3" style={{ fontSize: 16, cursor: "pointer" }} onClick={() => setDetail(e.id)}><Id>{e.id}</Id> {e.title}</Heading>
                 <Label variant={STATUS_LABEL[statusOf(e)]}>{STATUS_TITLES[statusOf(e)]}</Label>
                 <Progress e={e} />

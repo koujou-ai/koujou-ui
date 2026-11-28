@@ -4,7 +4,7 @@ import { CpuIcon } from "@primer/octicons-react";
 import AddProject from "./AddProject.jsx";
 import Board from "./Board.jsx";
 import Home from "./Home.jsx";
-import { Loading, REFRESH_MS, fluid, get, route } from "./util.jsx";
+import { Loading, REFRESH_MS, fluid, get, route, tilde } from "./util.jsx";
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -38,12 +38,14 @@ export default function App() {
           <header className="kou-header" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "12px 16px",
             position: "sticky", top: 0, zIndex: 10, flexShrink: 0,
             background: "color-mix(in srgb, var(--bgColor-muted) 82%, transparent)", borderBottom: "1px solid var(--borderColor-default)" }}>
-            <div style={{ flex: 1, fontWeight: 600 }}>
+            <div style={{ fontWeight: 600 }}>
               {where.page === "home" ? <span>Projects</span> : <Breadcrumbs aria-label="breadcrumb">
                 <Breadcrumbs.Item href="#/">Projects</Breadcrumbs.Item>
                 <Breadcrumbs.Item href={location.hash} selected>{p ? p.name : where.path.split("/").pop()}</Breadcrumbs.Item>
               </Breadcrumbs>}
             </div>
+            <span title={p ? p.path : undefined} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)" }}>{p ? tilde(p.path, home) : ""}</span>
             {data && (
               <Label variant={agents ? "success" : "secondary"} size="large">
                 <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><CpuIcon size={12} />{agents} agent{agents === 1 ? "" : "s"} working</span>

@@ -185,3 +185,28 @@ test("kou-next: Next mode lists work in progress, then ready work numbered by pr
   assert.doesNotMatch(html, /Finished|Live epic</, "closed work or an epic listed as next");
   assert.doesNotMatch(html, /role="tree"|Group by epic/);
 });
+
+test("kou-live: a spinner marks what is being worked on: an in-progress or agent-held card, its epic, its tree row and parent, its queue row", async () => {
+  const render = await renderer();
+  const nodes = (bStatus, agents) => [
+    { id: "d-ep1", title: "Live epic", type: "epic", status: "open", priority: 1, parent: null, waits: [], agents: 0 },
+    { id: "d-b", title: "Child B", type: "task", status: bStatus, priority: 1, parent: "d-ep1", waits: [], agents },
+    { id: "d-x", title: "Loose task", type: "task", status: "open", priority: 2, parent: null, waits: [], agents: 0 },
+  ];
+  const make = (bStatus, agents) => ({ ...project,
+    epics: project.epics.map((e) => ({ ...e, status: e.status === "in_progress" ? "open" : e.status })),
+    cards: project.cards.map((c) => (c.id === "d-b" ? { ...c, status: bStatus, agents: agents ? [{ role: "builder", min: 3, over: false }] : [] } : c)),
+    nodes: nodes(bStatus, agents) });
+  const spins = (html) => (html.match(/title="being worked on"/g) || []).length;
+  const card = (html, id) => (new RegExp(`aria-label="Open ${id}"[\\s\\S]*?(?=aria-label="Open |</section>)`).exec(html) || [""])[0];
+  for (const [what, proj] of [["in progress", make("in_progress", 0)], ["open with an agent on it", make("open", 1)]]) {
+    const board = render(proj);
+    assert.ok(spins(card(board, "d-b")) > 0, `no spinner on a card that is ${what}`);
+    assert.ok(spins(card(board, "d-ep1")) > 0, `no spinner on the epic of a card that is ${what}`);
+    assert.equal(spins(card(board, "d-x")), 0, "spinner on an idle card");
+    assert.ok(spins(render(proj, { ["mode:" + P]: "tree" })) > 0, `collapsed tree hides work that is ${what}`);
+    assert.ok(spins(render(proj, { ["mode:" + P]: "next" })) > 0, `no spinner in the queue for work that is ${what}`);
+  }
+  const idle = make("open", 0);
+  for (const mode of ["board", "tree", "next"]) assert.equal(spins(render(idle, { ["mode:" + P]: mode })), 0, `spinner in ${mode} with nothing being worked on`);
+});

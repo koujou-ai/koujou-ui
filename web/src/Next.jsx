@@ -1,6 +1,6 @@
 import { CounterLabel, Label, Text } from "@primer/react";
 import { STATUS_LABEL, statusColor } from "./theme.js";
-import { STATUS_TITLES, statusOf } from "./util.jsx";
+import { STATUS_TITLES, Working, statusOf } from "./util.jsx";
 
 const muted = { color: "var(--fgColor-muted)" };
 const mono = { fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)", whiteSpace: "nowrap" };
@@ -12,7 +12,7 @@ function Row({ n, rank, epic, open }) {
   return (
     <div role="button" tabIndex={0} className="kou-link kou-in" onClick={() => open(n.id)} onKeyDown={(e) => { if (e.key === "Enter") open(n.id); }}
       style={{ display: "flex", gap: 12, alignItems: "center", padding: "8px 12px", borderRadius: 0 }}>
-      <span style={{ width: 28, textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600, color: rank ? statusColor(st) : "var(--fgColor-muted)" }}>{rank || "·"}</span>
+      <span style={{ width: 28, display: "inline-flex", justifyContent: "flex-end", fontVariantNumeric: "tabular-nums", fontWeight: 600, color: rank ? statusColor(st) : "var(--fgColor-muted)" }}>{n.agents > 0 || st === "in_progress" ? <Working /> : rank || "·"}</span>
       <Label variant={PRIORITY[n.priority] || "secondary"}>P{n.priority}</Label>
       <span style={mono}>{n.id}</span>
       <span style={{ flex: 1, minWidth: 0 }}>{n.title}</span>

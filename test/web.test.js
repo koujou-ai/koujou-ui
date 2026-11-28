@@ -83,3 +83,13 @@ test("kou-cfp: home and project pages show a Spinner until the first data.json a
     assert.doesNotMatch(html, /is not on the board/, `${name} page claims the project is missing while loading`);
   }
 });
+
+test("kou-busy: adding and removing a project show a loading state until the board has caught up", () => {
+  const add = readFileSync(join(src, "AddProject.jsx"), "utf8"), home = readFileSync(join(src, "Home.jsx"), "utf8");
+  assert.match(add, /loading=\{busy === "path"\}/, "the Add button does not spin while adding");
+  assert.match(add, /loading=\{busy === f\}/, "a found project's Add does not spin while adding");
+  assert.match(add, /loading: busy === "save"/, "saving the workspace folders does not spin");
+  assert.match(add, /await refresh\(\)[\s\S]*finally \{ setBusy\(""\); \}/, "adding stops spinning before the board is refreshed");
+  assert.match(home, /loading=\{leaving === p\.path\}/, "Remove does not spin while removing");
+  assert.match(home, /await refresh\(\)[\s\S]*finally \{ setLeaving\(""\); \}/, "removing stops spinning before the board is refreshed");
+});
