@@ -1,11 +1,11 @@
-import { createTheme } from "@mui/material/styles";
+import { Badge, createTheme } from "@mantine/core";
 
-// MUI's default look. Light and dark follow the OS (a prefers-color-scheme media query); nothing else is themed.
+// Mantine's default look; light and dark follow the OS (MantineProvider defaultColorScheme="auto"). Only badges are
+// changed: lower case, never cut short.
 export const theme = createTheme({
-  cssVariables: { colorSchemeSelector: "media" },
-  colorSchemes: { light: true, dark: true },
+  components: { Badge: Badge.extend({ styles: { root: { textTransform: "none", flexShrink: 0, overflow: "visible" }, label: { overflow: "visible" } } }) },
 });
 
-// Each beads status takes a colour from the theme palette.
-export const STATUS_COLOR = { open: "info", in_progress: "primary", blocked: "warning", deferred: "secondary", closed: "grey" };
-export const statusColor = (s) => (STATUS_COLOR[s] === "grey" ? "grey.500" : `${STATUS_COLOR[s] || "info"}.main`);
+// Each beads status takes one of Mantine's palette colours.
+export const STATUS_COLOR = { open: "cyan", in_progress: "blue", blocked: "orange", deferred: "grape", closed: "gray" };
+export const statusColor = (s) => `var(--mantine-color-${STATUS_COLOR[s] || "cyan"}-6)`;

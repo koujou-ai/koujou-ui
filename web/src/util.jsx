@@ -1,4 +1,4 @@
-import { Box, Chip, CircularProgress } from "@mui/material";
+import { Badge, Center, Loader } from "@mantine/core";
 // Small helpers shared by the page's views.
 export const REFRESH_MS = 5000;
 
@@ -50,21 +50,17 @@ export const statusOf = (x) => (STATUSES.includes(x?.status) ? x.status : LEGACY
 
 export function Agents({ list }) {
   return (list || []).map((a, i) => (
-    <Chip key={i} size="small" variant="outlined" color={a.over ? "error" : "success"} label={`${a.role} ${a.min}m${a.over ? " · over box" : ""}`} />
+    <Badge key={i} variant="outline" color={a.over ? "red" : "green"}>{`${a.role} ${a.min}m${a.over ? " · over box" : ""}`}</Badge>
   ));
 }
 
 export function Budget({ b }) {
   if (!b) return null;
-  return <Chip size="small" variant="outlined" color={b.over ? "error" : "default"}
-    label={`${b.agents}/${b.agentBudget} agents · ${b.hours}/${b.hourBudget}h${b.over ? " · over budget" : ""}`} />;
+  return <Badge variant="outline" color={b.over ? "red" : "gray"}>
+    {`${b.agents}/${b.agentBudget} agents · ${b.hours}/${b.hourBudget}h${b.over ? " · over budget" : ""}`}</Badge>;
 }
 
 // Shown until the first data.json arrives, so a slow first load is never a blank page.
 export function Loading() {
-  return (
-    <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
-      <CircularProgress aria-label="Loading" />
-    </Box>
-  );
+  return <Center mih="50vh" style={{ flex: 1 }}><Loader role="progressbar" aria-label="Loading" /></Center>;
 }

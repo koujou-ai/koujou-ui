@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AppBar, Box, Breadcrumbs, CssBaseline, Link, ThemeProvider, Toolbar, Typography } from "@mui/material";
+import { Alert, Anchor, Box, Breadcrumbs, Group, MantineProvider, Text, Title } from "@mantine/core";
 import AddProject from "./AddProject.jsx";
 import Board from "./Board.jsx";
 import Home from "./Home.jsx";
@@ -31,35 +31,34 @@ export default function App() {
   useEffect(() => { document.title = p ? `${p.name} · Koujou board` : "Koujou board"; }, [p?.name]);
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-        <AppBar position="static">
-          <Toolbar variant="dense" sx={{ gap: 2, flexWrap: "wrap" }}>
-            <Breadcrumbs aria-label="breadcrumb" sx={{ color: "inherit", flex: 1 }}>
+    <MantineProvider theme={theme} defaultColorScheme="auto">
+      <Box mih="100vh" style={{ display: "flex", flexDirection: "column" }}>
+        <Box component="header" px="md" py="sm" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+          <Group justify="space-between" wrap="wrap">
+            <Breadcrumbs aria-label="breadcrumb">
               {where.page === "home"
-                ? <Typography variant="h6" component="h1" color="inherit">Projects</Typography>
-                : <Link href="#/" color="inherit" underline="hover" variant="h6">Projects</Link>}
+                ? <Title order={3} component="h1">Projects</Title>
+                : <Anchor href="#/" fz="h3" fw={700}>Projects</Anchor>}
               {where.page !== "home" && (
-                <Typography variant="h6" component="h1" color="inherit">{p ? p.name : where.path.split("/").pop()}</Typography>
+                <Title order={3} component="h1">{p ? p.name : where.path.split("/").pop()}</Title>
               )}
             </Breadcrumbs>
-            <Typography variant="caption">
+            <Text size="xs" c="dimmed">
               {down ? "board server not reachable" : data ? `updated ${new Date(data.generated).toLocaleTimeString()} · refreshes every 5s` : "loading…"}
-            </Typography>
-          </Toolbar>
-        </AppBar>
+            </Text>
+          </Group>
+        </Box>
         {where.page === "home" ? (
           <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
         ) : !data ? <Loading /> : p ? (
           <Board key={p.path} p={p} />
         ) : (
-          <Box sx={{ p: 2 }}>
-            <Alert severity="info">{where.path} is not on the board. <Link href="#/">Back to Projects</Link></Alert>
+          <Box p="md">
+            <Alert color="blue">{where.path} is not on the board. <Anchor href="#/">Back to Projects</Anchor></Alert>
           </Box>
         )}
         <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} home={home} />
       </Box>
-    </ThemeProvider>
+    </MantineProvider>
   );
 }

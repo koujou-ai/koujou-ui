@@ -1,28 +1,26 @@
 import { useState } from "react";
-import { Alert, Box, Button, Chip, Container, List, ListItem, ListItemButton, ListItemText, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Anchor, Badge, Box, Button, Code, Container, Group, Paper, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { Budget, Loading, ago, post, projectHref, tilde } from "./util.jsx";
 
 function Stats({ p }) {
-  if (p.error) return <Typography variant="body2" color="error">{p.error}</Typography>;
-  if (p.beads === false) return <Typography variant="body2" color="text.secondary">no beads tracker here — run <code>koujou init</code></Typography>;
+  if (p.error) return <Text size="sm" c="red">{p.error}</Text>;
+  if (p.beads === false) return <Text size="sm" c="dimmed">no beads tracker here — run <Code>koujou init</Code></Text>;
   const s = p.stats;
   if (!s) return null;
   const waiting = s.waiting ?? (p.asks || []).length;
   const live = (p.epics || []).filter((e) => e.status === "in_progress" && e.budget);
   return (
-    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center", mt: 0.5 }}>
-      <Typography variant="body2" color="text.secondary">
-        open {s.open ?? 0} · in progress {s.in_progress ?? 0} · blocked {s.blocked ?? 0} · closed {s.closed ?? 0}
-      </Typography>
-      {waiting > 0 && <Chip size="small" color="warning" label={`${waiting} waiting on you`} />}
-      {s.agents > 0 && <Chip size="small" color="success" variant="outlined" label={`${s.agents} agent${s.agents === 1 ? "" : "s"} live`} />}
+    <Group gap="xs" mt={4}>
+      <Text size="sm" c="dimmed">open {s.open ?? 0} · in progress {s.in_progress ?? 0} · blocked {s.blocked ?? 0} · closed {s.closed ?? 0}</Text>
+      {waiting > 0 && <Badge color="orange">{`${waiting} waiting on you`}</Badge>}
+      {s.agents > 0 && <Badge color="green" variant="outline">{`${s.agents} agent${s.agents === 1 ? "" : "s"} live`}</Badge>}
       {live.map((e) => <Budget key={e.id} b={e.budget} />)}
-      {s.updated && <Typography variant="body2" color="text.secondary">{ago(s.updated)}</Typography>}
-    </Stack>
+      {s.updated && <Text size="sm" c="dimmed">{ago(s.updated)}</Text>}
+    </Group>
   );
 }
 
-function Row({ p, home, onRemoved, divider }) {
+function Row({ p, home, onRemoved, last }) {
   const [asking, setAsking] = useState(false);
   const [err, setErr] = useState("");
   const remove = async () => {
@@ -31,25 +29,22 @@ function Row({ p, home, onRemoved, divider }) {
     setAsking(false);
     onRemoved();
   };
-  const action = asking ? (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-      <Typography variant="body2">Remove from board?</Typography>
-      <Button size="small" color="error" variant="contained" onClick={remove}>Confirm</Button>
-      <Button size="small" onClick={() => setAsking(false)}>Cancel</Button>
-    </Stack>
-  ) : <Button size="small" color="inherit" onClick={() => setAsking(true)}>Remove</Button>;
   return (
-    <ListItem disablePadding divider={divider}>
-      <ListItemButton component="a" href={projectHref(p.path)}>
-        <ListItemText
-          primary={<><Typography component="span" sx={{ fontWeight: "bold", mr: 1 }}>{p.name}</Typography>
-            <Typography component="span" variant="body2" color="text.secondary">{tilde(p.path, home)}</Typography></>}
-          secondary={<><Stats p={p} />{err && <Typography variant="body2" color="error">{err}</Typography>}</>}
-          slotProps={{ secondary: { component: "div" } }}
-        />
-      </ListItemButton>
-      <Box sx={{ px: 2, flexShrink: 0 }}>{action}</Box>
-    </ListItem>
+    <Group wrap="nowrap" px="md" py="sm" style={last ? undefined : { borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+      <UnstyledButton component="a" href={projectHref(p.path)} style={{ flex: 1, minWidth: 0 }}>
+        <Text span fw={700} mr="xs">{p.name}</Text>
+        <Text span size="sm" c="dimmed">{tilde(p.path, home)}</Text>
+        <Stats p={p} />
+        {err && <Text size="sm" c="red">{err}</Text>}
+      </UnstyledButton>
+      {asking ? (
+        <Group gap="xs" wrap="nowrap">
+          <Text size="sm">Remove from board?</Text>
+          <Button size="xs" color="red" onClick={remove}>Confirm</Button>
+          <Button size="xs" variant="default" onClick={() => setAsking(false)}>Cancel</Button>
+        </Group>
+      ) : <Button size="xs" variant="subtle" color="gray" onClick={() => setAsking(true)}>Remove</Button>}
+    </Group>
   );
 }
 
@@ -59,25 +54,22 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
   const needle = q.trim().toLowerCase();
   const shown = needle ? sorted.filter((p) => `${p.name}\n${p.path}\n${tilde(p.path, home)}`.toLowerCase().includes(needle)) : sorted;
   return (
-    <Container maxWidth="md" sx={{ py: 2, flex: 1, display: "flex", flexDirection: "column" }}>
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
-        <TextField size="small" fullWidth placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)}
-          slotProps={{ htmlInput: { "aria-label": "Filter projects" } }} />
-        <Button variant="contained" onClick={onAdd}>Add</Button>
-      </Stack>
+    <Container size="md" py="md" w="100%" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+      <Group gap="xs" mb="md" wrap="nowrap">
+        <TextInput style={{ flex: 1 }} placeholder="Filter" aria-label="Filter projects" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
+        <Button onClick={onAdd}>Add</Button>
+      </Group>
       {!loaded ? <Loading /> : !projects.length ? (
-        <Alert severity="info">No projects on the board yet. Press <b>Add</b> to add a folder.</Alert>
+        <Alert color="blue">No projects on the board yet. Press <b>Add</b> to add a folder.</Alert>
       ) : (
-        <Box>
+        <Stack>
           {shown.length > 0 && (
-            <Paper variant="outlined">
-              <List disablePadding>
-                {shown.map((p, i) => <Row key={p.path} p={p} home={home} onRemoved={refresh} divider={i < shown.length - 1} />)}
-              </List>
+            <Paper withBorder>
+              {shown.map((p, i) => <Row key={p.path} p={p} home={home} onRemoved={refresh} last={i === shown.length - 1} />)}
             </Paper>
           )}
-          {!shown.length && <Alert severity="info">No project matches “{q}”.</Alert>}
-        </Box>
+          {!shown.length && <Alert color="blue">No project matches “{q}”.</Alert>}
+        </Stack>
       )}
     </Container>
   );

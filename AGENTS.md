@@ -127,7 +127,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 |---|---|---|
 | CLI and HTTP server | Registry (add/remove/discover), `data.json` snapshot (4 s cache), static page, background/LaunchAgent lifecycle, terminal view | `server/cli.js` |
 | Board data | One `bd export` per project → cards (beads status, factory column and stage), epics with children, stats, live agents, epic budgets | `server/data.js` |
-| Page | React on Material UI (default look; `theme.js` only for light/dark from the OS and status colours; no hand-written CSS), hash-routed, a spinner until the first data: home list of projects with stats, filter, Add dialog (path field + workspace finds) and inline Remove (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, an Epics lane (Show open/closed/all, default open) then five beads-status lanes of child tasks, or with Group by epic one section per shown epic with its five lanes and a last No epic section; expandable epic cards; view, show filter and expanded epics remembered per project in localStorage (`Board.jsx`); polls `data.json` every 5 s | `web/src/` → `dist/` |
+| Page | React on Mantine (default look; `theme.js` only for status colours and badges that never truncate; light/dark from the OS; no hand-written CSS), hash-routed, a spinner until the first data: home list of projects with stats, filter, Add dialog (path field + workspace finds) and inline Remove (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, an Epics lane (Show open/closed/all, default open) then five beads-status lanes of child tasks, or with Group by epic one section per shown epic with its five lanes and a last No epic section; expandable epic cards; view, show filter and expanded epics remembered per project in localStorage (`Board.jsx`); polls `data.json` every 5 s | `web/src/` → `dist/` |
 
 ### Data model
 - Registry: `$KOUJOU_STATE/projects` (one absolute path a line, any existing folder, beads or not; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
@@ -149,7 +149,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 | `bd` CLI | reading issues | PATH | a throwaway beads project |
 
 ### Decisions that constrain changes
-- No server dependencies; `dist/` committed so a git install needs no build. The page's libraries (React, MUI, emotion) are dev dependencies, since they only reach `dist/`.
+- No server dependencies; `dist/` committed so a git install needs no build. The page's libraries (React, Mantine) are dev dependencies, since they only reach `dist/`.
 - The owner does not want custom styling: use MUI components and its defaults, not bespoke CSS.
 - The page's columns are beads statuses; the factory columns (`column` on each card) remain for `koujou-ui tui`. Time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
 

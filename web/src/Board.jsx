@@ -1,24 +1,21 @@
 import { useMemo, useState } from "react";
-import {
-  Alert, Box, Button, Card, CardContent, Chip, LinearProgress, List, ListItem, ListItemIcon, ListItemText,
-  FormControlLabel, Paper, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography,
-} from "@mui/material";
-import { statusColor } from "./theme.js";
+import { Alert, Badge, Box, Button, Card, Code, Group, Paper, Progress as Bar, SegmentedControl, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
+import { STATUS_COLOR, statusColor } from "./theme.js";
 import { Agents, Budget, STATUSES, STATUS_TITLES, statusOf, store } from "./util.jsx";
 
 const LIMIT = 40;
 
-const Dot = ({ s }) => <Box component="span" title={STATUS_TITLES[s]} sx={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", bgcolor: statusColor(s), flexShrink: 0 }} />;
-const Id = ({ children }) => <Typography component="span" variant="caption" color="text.secondary" sx={{ fontFamily: "monospace" }}>{children}</Typography>;
+const Dot = ({ s }) => <Box component="span" title={STATUS_TITLES[s]} style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: statusColor(s), flexShrink: 0 }} />;
+const Id = ({ children }) => <Text span size="xs" c="dimmed" ff="monospace" style={{ whiteSpace: "nowrap" }}>{children}</Text>;
 
 function Head({ id, type, priority }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+    <Group gap="xs" wrap="nowrap">
       <Id>{id}</Id>
       {type}
-      <Box sx={{ flex: 1 }} />
-      <Typography variant="caption" color="text.secondary">P{priority ?? "?"}</Typography>
-    </Stack>
+      <Box style={{ flex: 1 }} />
+      <Text size="xs" c="dimmed">P{priority ?? "?"}</Text>
+    </Group>
   );
 }
 
@@ -26,20 +23,18 @@ function IssueCard({ c, showEpic }) {
   const held = c.held || [], tags = c.tags || [], agents = c.agents || [];
   const sub = held.length || tags.length || agents.length || c.stage || (c.epic && showEpic);
   return (
-    <Card variant="outlined" sx={held.length ? { borderColor: "warning.main" } : undefined}>
-      <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-        <Head id={c.id} priority={c.priority} type={c.type && c.type !== "task" && <Chip size="small" label={c.type} />} />
-        <Typography variant="body2" sx={{ mt: 0.5 }}>{c.title}</Typography>
-        {sub ? (
-          <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
-            <Agents list={agents} />
-            {c.stage && <Chip size="small" color="primary" variant="outlined" label={c.stage} />}
-            {held.map((h) => <Chip key={h} size="small" color="warning" label={h} />)}
-            {tags.map((t) => <Chip key={t} size="small" variant="outlined" label={t} />)}
-            {c.epic && showEpic && <Chip size="small" variant="outlined" label={c.epic} />}
-          </Stack>
-        ) : null}
-      </CardContent>
+    <Card withBorder padding="sm" style={held.length ? { borderColor: "var(--mantine-color-orange-6)" } : undefined}>
+      <Head id={c.id} priority={c.priority} type={c.type && c.type !== "task" && <Badge size="sm" variant="light" color="gray">{c.type}</Badge>} />
+      <Text size="sm" mt={4}>{c.title}</Text>
+      {sub ? (
+        <Group gap={4} mt="xs">
+          <Agents list={agents} />
+          {c.stage && <Badge size="sm" variant="outline">{c.stage}</Badge>}
+          {held.map((h) => <Badge key={h} size="sm" color="orange">{h}</Badge>)}
+          {tags.map((t) => <Badge key={t} size="sm" variant="outline" color="gray">{t}</Badge>)}
+          {c.epic && showEpic && <Badge size="sm" variant="dot" color="grape">{c.epic}</Badge>}
+        </Group>
+      ) : null}
     </Card>
   );
 }
@@ -50,31 +45,29 @@ function EpicCard({ e, open, toggle }) {
   const done = e.done ?? children.filter((c) => c.status === "closed").length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <Card variant="outlined">
-      <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-        <Head id={e.id} priority={e.priority} type={<Chip size="small" color="secondary" label="epic" />} />
-        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: "bold" }}>{e.title}</Typography>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1 }}>
-          <LinearProgress variant="determinate" value={pct} sx={{ flex: 1 }} aria-label={`${done} of ${total} children closed`} />
-          <Typography variant="caption" color="text.secondary">{done}/{total}</Typography>
+    <Card withBorder padding="sm">
+      <Head id={e.id} priority={e.priority} type={<Badge size="sm" color="grape">epic</Badge>} />
+      <Text size="sm" fw={700} mt={4}>{e.title}</Text>
+      <Group gap="xs" mt="xs" wrap="nowrap">
+        <Bar value={pct} style={{ flex: 1 }} role="progressbar" aria-label={`${done} of ${total} children closed`} />
+        <Text size="xs" c="dimmed">{done}/{total}</Text>
+      </Group>
+      {(e.budget || (e.agents || []).length > 0) && (
+        <Group gap={4} mt="xs"><Budget b={e.budget} /><Agents list={e.agents} /></Group>
+      )}
+      {children.length > 0 && (
+        <Button size="compact-xs" variant="subtle" mt={6} style={{ alignSelf: "flex-start" }} aria-expanded={open} onClick={toggle}>{open ? "▾ hide" : "▸ show"} {children.length} {children.length === 1 ? "child" : "children"}</Button>
+      )}
+      {open && (
+        <Stack gap={4} mt={4}>
+          {children.map((c) => (
+            <Group key={c.id} gap="xs" wrap="nowrap" align="flex-start" title={STATUS_TITLES[statusOf(c)]}>
+              <Box pt={4}><Dot s={statusOf(c)} /></Box>
+              <Text size="sm"><Id>{c.id}</Id> {c.title}</Text>
+            </Group>
+          ))}
         </Stack>
-        {(e.budget || (e.agents || []).length > 0) && (
-          <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}><Budget b={e.budget} /><Agents list={e.agents} /></Stack>
-        )}
-        {children.length > 0 && (
-          <Button size="small" sx={{ mt: 0.5 }} aria-expanded={open} onClick={toggle}>{open ? "▾ hide" : "▸ show"} {children.length} {children.length === 1 ? "child" : "children"}</Button>
-        )}
-        {open && (
-          <List dense disablePadding>
-            {children.map((c) => (
-              <ListItem key={c.id} disableGutters title={STATUS_TITLES[statusOf(c)]}>
-                <ListItemIcon sx={{ minWidth: 20 }}><Dot s={statusOf(c)} /></ListItemIcon>
-                <ListItemText primary={<><Id>{c.id}</Id> {c.title}</>} />
-              </ListItem>
-            ))}
-          </List>
-        )}
-      </CardContent>
+      )}
     </Card>
   );
 }
@@ -84,20 +77,20 @@ function Column({ title, status, items, render }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, LIMIT);
   return (
-    <Paper variant="outlined" component="section" sx={{ p: 1, display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 0.5 }}>
+    <Paper withBorder component="section" p="xs" bg="var(--mantine-color-default-hover)" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+      <Group gap="xs" px={4}>
         {status && <Dot s={status} />}
-        <Typography variant="subtitle2" component="h2">{title}</Typography>
-        <Chip size="small" label={items.length} />
-      </Stack>
+        <Text component="h2" size="sm" fw={600} m={0}>{title}</Text>
+        <Badge size="sm" variant="light" color="gray">{items.length}</Badge>
+      </Group>
       {shown.map(render)}
-      {items.length > shown.length && <Button size="small" onClick={() => setAll(true)}>show all {items.length}</Button>}
+      {items.length > shown.length && <Button size="xs" variant="subtle" onClick={() => setAll(true)}>show all {items.length}</Button>}
     </Paper>
   );
 }
 
 const Lanes = ({ n, children }) => (
-  <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(180px, 1fr))`, gap: 1, alignItems: "start", overflowX: "auto" }}>{children}</Box>
+  <Box style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(180px, 1fr))`, gap: 8, alignItems: "start", overflowX: "auto" }}>{children}</Box>
 );
 
 // Child cards by beads status; recently closed first in Closed.
@@ -113,10 +106,10 @@ const SHOW = { open: (e) => statusOf(e) !== "closed", closed: (e) => statusOf(e)
 function Progress({ e }) {
   const total = e.total ?? (e.children || []).length, done = e.done ?? 0;
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center", width: 200 }}>
-      <LinearProgress variant="determinate" value={total ? Math.round((done / total) * 100) : 0} sx={{ flex: 1 }} aria-label={`${done} of ${total} children closed`} />
-      <Typography variant="caption" color="text.secondary">{done}/{total}</Typography>
-    </Stack>
+    <Group gap="xs" w={200} wrap="nowrap">
+      <Bar value={total ? Math.round((done / total) * 100) : 0} style={{ flex: 1 }} role="progressbar" aria-label={`${done} of ${total} children closed`} />
+      <Text size="xs" c="dimmed">{done}/{total}</Text>
+    </Group>
   );
 }
 
@@ -149,7 +142,7 @@ export default function Board({ p }) {
 
   const asks = p.asks || [];
   if (p.beads === false) {
-    return <Box sx={{ p: 2 }}><Alert severity="info">No beads tracker here — run <code>koujou init</code> in {p.path} to start one.</Alert></Box>;
+    return <Box p="md"><Alert color="blue">No beads tracker here — run <Code>koujou init</Code> in {p.path} to start one.</Alert></Box>;
   }
   const q = query.toLowerCase();
   const epicCard = (e) => <EpicCard key={"e:" + e.id} e={e} open={expanded.includes(e.id)} toggle={() => toggle(e.id)} />;
@@ -170,44 +163,40 @@ export default function Board({ p }) {
   const loose = cards.filter((c) => !c.epic);
   const hasLoose = (p.cards || []).some((c) => !c.epic);
   return (
-    <Stack spacing={2} sx={{ p: 2, flex: 1 }}>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
-        <ToggleButtonGroup size="small" exclusive value={showing} onChange={(_, v) => setShow(v)} aria-label="Which epics">
-          <ToggleButton value="open">Show open</ToggleButton>
-          <ToggleButton value="closed">Show closed</ToggleButton>
-          <ToggleButton value="all">Show all</ToggleButton>
-        </ToggleButtonGroup>
-        <FormControlLabel control={<Switch checked={grouped} onChange={(e) => setView(e.target.checked ? "grouped" : "lanes")} />} label="Group by epic" />
-        <TextField size="small" placeholder="filter cards" value={query} onChange={(e) => setQuery(e.target.value)} />
+    <Stack gap="md" p="md" style={{ flex: 1 }}>
+      <Group gap="md">
+        <SegmentedControl size="sm" value={showing} onChange={setShow} aria-label="Which epics"
+          data={[{ value: "open", label: "Show open" }, { value: "closed", label: "Show closed" }, { value: "all", label: "Show all" }]} />
+        <Switch checked={grouped} onChange={(e) => setView(e.currentTarget.checked ? "grouped" : "lanes")} label="Group by epic" />
+        <TextInput size="sm" placeholder="filter cards" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         {epics.filter((e) => e.status === "in_progress").map((e) => (
-          <Stack key={e.id} direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-            <Typography variant="body2">▶ <Id>{e.id}</Id></Typography><Budget b={e.budget} /><Agents list={e.agents} />
-          </Stack>
+          <Group key={e.id} gap={4}>
+            <Text size="sm">▶ <Id>{e.id}</Id></Text><Budget b={e.budget} /><Agents list={e.agents} />
+          </Group>
         ))}
-      </Stack>
+      </Group>
       {asks.length > 0 && (
-        <Alert severity="warning">
+        <Alert color="orange">
           <b>Waiting on you ({asks.length})</b>{" "}
           {asks.map((a, i) => <span key={a.id}>{i ? " · " : ""}<Id>{a.id}</Id> {a.title} <i>({a.why})</i></span>)}
         </Alert>
       )}
-      {p.error && <Alert severity="error">{p.error}</Alert>}
+      {p.error && <Alert color="red">{p.error}</Alert>}
       {grouped ? (
-        <Stack component="main" spacing={3}>
+        <Stack component="main" gap="xl">
           {shownEpics.map((e) => (
-            <Stack key={e.id} spacing={1}>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
-                <Typography variant="h6" component="h3"><Id>{e.id}</Id> {e.title}</Typography>
-                <Chip size="small" label={STATUS_TITLES[statusOf(e)]} />
+            <Stack key={e.id} gap="xs">
+              <Group gap="sm">
+                <Title order={4} component="h3"><Id>{e.id}</Id> {e.title}</Title>
+                <Badge variant="light" color={STATUS_COLOR[statusOf(e)]}>{STATUS_TITLES[statusOf(e)]}</Badge>
                 <Progress e={e} />
-              </Stack>
+              </Group>
               <Lanes n={STATUSES.length}>{statusLanes(cards.filter((c) => home(c) === e.id), e.id, (c) => c.epic !== e.id)}</Lanes>
             </Stack>
           ))}
           {hasLoose && (
-            <Stack spacing={1}>
-              <Typography variant="h6" component="h3">Unknown tasks</Typography>
-              <Typography variant="caption" color="text.secondary">tasks not in any epic</Typography>
+            <Stack gap="xs">
+              <Group gap="sm"><Title order={4} component="h3">Unknown tasks</Title><Text size="xs" c="dimmed">tasks not in any epic</Text></Group>
               <Lanes n={STATUSES.length}>{statusLanes(loose, "", false)}</Lanes>
             </Stack>
           )}

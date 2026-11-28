@@ -35,7 +35,7 @@ test("kou-bvg: the page has a home route, a project route and no tab row", () =>
 
 const distJs = () => readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".js"));
 
-test("kou-cfp: bundle is the Material UI page, under 600 kB, referenced by index.html", () => {
+test("kou-cfp: bundle is the Mantine page, under 600 kB, referenced by index.html", () => {
   const js = distJs();
   assert.ok(js.length > 0, "no built js");
   const html = readFileSync(join(dist, "index.html"), "utf8");
@@ -44,8 +44,8 @@ test("kou-cfp: bundle is the Material UI page, under 600 kB, referenced by index
     assert.ok(statSync(join(dist, "assets", f)).size < 600000, `${f} is 600 kB or more`);
     assert.ok(html.includes(`assets/${f}`), `index.html does not reference ${f}`);
   }
-  for (const c of ["MuiAppBar", "MuiBreadcrumbs", "MuiCircularProgress", "MuiLinearProgress", "MuiDialog", "MuiChip"]) {
-    assert.ok(code.includes(c), `dist/ has no ${c}: not rebuilt from the MUI page`);
+  for (const c of ["Breadcrumbs", "Loader", "Progress", "Modal", "Badge", "SegmentedControl"]) {
+    assert.ok(code.includes(c), `dist/ has no ${c}: not rebuilt from the Mantine page`);
   }
 });
 
@@ -71,10 +71,10 @@ export const render = (hash) => { globalThis.location = { hash }; return renderT
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-test("kou-cfp: home and project pages show a CircularProgress until the first data.json arrives", async () => {
+test("kou-cfp: home and project pages show a Loader until the first data.json arrives", async () => {
   const [home, project] = await renderBeforeData(["#/", "#/p/" + encodeURIComponent("/tmp/some/project")]);
   for (const [name, html] of [["home", home], ["project", project]]) {
-    assert.match(html, /MuiCircularProgress-root/, `${name} page renders no CircularProgress before data`);
+    assert.match(html, /mantine-Loader-root/, `${name} page renders no Loader before data`);
     assert.match(html, /role="progressbar"/, `${name} page spinner has no progressbar role`);
     assert.doesNotMatch(html, /No projects on the board yet/, `${name} page claims there are no projects while loading`);
     assert.doesNotMatch(html, /is not on the board/, `${name} page claims the project is missing while loading`);
