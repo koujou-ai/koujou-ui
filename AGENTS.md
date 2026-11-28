@@ -103,3 +103,54 @@ bd prime                # Refresh Beads context
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
+
+<!-- BEGIN SOFTWARE FACTORY — managed block. Edit through the factory (/factory-setup, /factory-run); keep these markers. -->
+## How work gets done here
+
+This project is delivered through the software factory. The project profile is [`FACTORY.md`](FACTORY.md): commands, the gate, git and deploy policy, QA, lessons learned. Read it before changing code.
+
+- **Tasks live in beads** (`bd ready`, `bd show <id>`). Every task has acceptance criteria written before the code; work to them.
+- **Pipeline:** requirements → design → plan → build → review → QA → validate, with the user approving requirements, design, plan and any deploy. Start a piece of work with `/factory`.
+- **Nobody closes their own work.** A task is done when an independent review passes and the gate (`npm test && npm run build`) is green.
+- **Need something only a human can provide** (a key, access, a decision)? Don't guess or stub silently: record it as a `factory:needs-user` bead and carry on with what does not depend on it.
+- **Changed the system's shape?** Update the System design below in the same change.
+
+## System design
+
+_As built at `4c5dccc` · updated 2026-11-27_
+
+### Purpose
+A local, read-only kanban of the beads projects registered on this machine, so the owner can watch koujou factory runs (columns, live agents, budgets, what waits on them).
+
+### Components
+| Component | Responsibility | Where |
+|---|---|---|
+| CLI and HTTP server | Registry (add/remove/discover), `data.json` snapshot (4 s cache), static page, background/LaunchAgent lifecycle, terminal view | `server/cli.js` |
+| Board data | One `bd export` per project → cards in columns, live agents, epic budgets | `server/data.js` |
+| Page | React single page: project tabs, epic filter, seven columns, Projects dialog; polls `data.json` every 5 s | `web/src/App.jsx`, `web/src/styles.css` → `dist/` |
+
+### Data model
+- Registry: `$KOUJOU_STATE/projects` (one absolute path a line; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
+- Issues: read from each project's beads; nothing is stored by the board.
+
+### Key flows
+1. **Refresh:** page → `GET /data.json` → `snapshot()` → `projectData()` per registered project → JSON.
+2. **Add a project:** Projects dialog → `GET /api/discover` → `POST /api/projects/add` → registry file.
+
+### Interfaces
+- `GET /data.json` `{generated, columns, titles, projects:[{name, path, cards, asks, epics, error?}]}`
+- `GET /api/discover`, `POST /api/projects/add|remove {path}`, `POST /api/workspaces {workspaces}` (POST needs `X-Koujou: 1`)
+- CLI: `koujou-ui start|stop|status|install|uninstall|tui|add|remove|list|workspace|serve`
+
+### External dependencies
+| Service | Used for | Configured by | Stand-in for tests |
+|---|---|---|---|
+| `bd` CLI | reading issues | PATH | a throwaway beads project |
+
+### Decisions that constrain changes
+- No server dependencies; `dist/` committed so a git install needs no build.
+- Columns, time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
+
+### In progress
+- none
+<!-- END SOFTWARE FACTORY -->
