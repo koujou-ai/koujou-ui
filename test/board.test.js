@@ -167,3 +167,21 @@ test("kou-tree: Tree mode shows the project root with top-level beads collapsed;
   assert.doesNotMatch(opened, /Child A/, "a closed child shown under Show open");
   assert.match(render(tree, { ["mode:" + P]: "tree", ["tree:" + P]: ["d-ep1"], ["show:" + P]: "all" }), /Child A[\s\S]*Old closed|Old closed[\s\S]*Child A/);
 });
+
+test("kou-next: Next mode lists work in progress, then ready work numbered by priority, then blocked work with what it waits on", async () => {
+  const render = await renderer();
+  const n = (id, title, status, priority, extra = {}) => ({ id, title, type: "task", status, priority, parent: null, waits: [], agents: 0, ...extra });
+  const html = render({ ...project, nodes: [
+    n("d-ep1", "Live epic", "in_progress", 0, { type: "epic" }),
+    n("d-p1", "Urgent one", "open", 1), n("d-p3", "Later one", "open", 3, { type: "bug" }),
+    n("d-run", "Being built", "in_progress", 2, { agents: 1, parent: "d-ep1" }),
+    n("d-wait", "Stuck one", "blocked", 0, { waits: ["d-p1"] }), n("d-done", "Finished", "closed", 0),
+  ] }, { ["mode:" + P]: "next" });
+  assert.match(html, />Next</);
+  const order = ["Now", "Being built", "Up next", "Urgent one", "Later one", "Blocked", "Stuck one"].map((t) => html.indexOf(">" + t + "<"));
+  assert.ok(order.every((i) => i >= 0), `missing a row or heading: ${order}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "wrong order");
+  assert.match(html, /waits on d-p1/);
+  assert.doesNotMatch(html, /Finished|Live epic</, "closed work or an epic listed as next");
+  assert.doesNotMatch(html, /role="tree"|Group by epic/);
+});

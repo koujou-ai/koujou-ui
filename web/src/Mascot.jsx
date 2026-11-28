@@ -18,7 +18,8 @@ export default function Mascot() {
     const body = q("body"), head = q("head"), ears = q("ears"), hat = q("hat"), face = q("face"), eyes = [...el.querySelectorAll("[data-eye]")], pupils = [...el.querySelectorAll("[data-pupil]")];
     const x = { x: 0, v: 0 }, y = { x: 0, v: 0 }, near = { x: 0, v: 0 }, lid = { x: 1, v: 0 };
     const want = { x: 0, y: 0, near: 0 };
-    let frame = 0, prev = 0, moved = 0, blinkAt = 1500, lidWant = 1, hop = 0;
+    let frame = 0, prev = 0, moved = 0, blinkAt = 1500, lidWant = 1, hop = 0, twitchAt = 2500;
+    const ear = { x: 0, v: 0 };
     const move = (ev) => {
       const r = el.getBoundingClientRect();
       const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height * 0.7);
@@ -31,15 +32,17 @@ export default function Mascot() {
       // Left alone for a while, it looks around by itself.
       const idle = t - moved > 3500;
       const tx = idle ? Math.sin(t / 1900) * 0.55 : want.x, ty = idle ? Math.cos(t / 2700) * 0.3 - 0.1 : want.y;
-      spring(x, tx, 0.045, 0.3, dt); spring(y, ty, 0.045, 0.3, dt); spring(near, idle ? 0.35 : want.near, 0.03, 0.26, dt);
+      spring(x, tx, 0.035, 0.27, dt); spring(y, ty, 0.035, 0.27, dt); spring(near, idle ? 0.35 : want.near, 0.03, 0.26, dt);
       if (t > blinkAt) { lidWant = 0.06; if (t > blinkAt + 110) { lidWant = 1; blinkAt = t + (Math.random() < 0.2 ? 260 : 2200 + Math.random() * 4200); } }
       spring(lid, lidWant, 0.5, 0.75, dt);
       hop *= Math.pow(0.93, dt);
       const breathe = Math.sin(t / 1100);
-      const rise = 20 - near.x * 20 + breathe * 1.2 - Math.sin(Math.min(1, hop) * Math.PI) * 16;
+      const rise = 13 - near.x * 13 + breathe * 1.2 - Math.sin(Math.min(1, hop) * Math.PI) * 18;
+      if (t > twitchAt) { ear.v += 0.9; twitchAt = t + 3000 + Math.random() * 6000; }
+      spring(ear, 0, 0.12, 0.18, dt);
       body.setAttribute("transform", `translate(${x.x * 3} ${rise}) scale(${1 + breathe * 0.006} ${1 - breathe * 0.008})`);
       head.setAttribute("transform", `rotate(${x.x * 5} 80 120)`);
-      ears.setAttribute("transform", `translate(${-x.x * 2.5} ${-y.x * 1.5})`);
+      ears.setAttribute("transform", `translate(${-x.x * 2.5} ${-y.x * 1.5 - ear.x * 3}) rotate(${ear.x * 6} 80 64)`);
       hat.setAttribute("transform", `translate(${x.x * 2} ${y.x * 1.2})`);
       face.setAttribute("transform", `translate(${x.x * 7} ${y.x * 4.5})`);
       for (const e of eyes) e.setAttribute("transform", `scale(1 ${Math.max(0.05, Math.min(1.05, lid.x))})`);
@@ -64,8 +67,8 @@ export default function Mascot() {
   );
   return (
     <div aria-hidden="true">
-      <div style={{ height: 118, position: "relative" }}>
-        <svg ref={svg} width="160" height="120" viewBox="0 0 160 120" style={{ position: "absolute", left: "50%", bottom: 0, marginLeft: -80, overflow: "hidden", cursor: "pointer" }}>
+      <div style={{ height: 140, position: "relative" }}>
+        <svg ref={svg} width="184" height="138" viewBox="0 0 160 120" style={{ position: "absolute", left: "50%", bottom: 0, marginLeft: -92, overflow: "hidden", cursor: "pointer" }}>
           <defs>
             <radialGradient id="kou-fur" cx=".5" cy=".3" r=".8"><stop offset="0" stopColor="#f6cf9f" /><stop offset="1" stopColor="#d89a5c" /></radialGradient>
             <radialGradient id="kou-eye" cx=".4" cy=".3" r=".9"><stop offset="0" stopColor="#5a4fcf" /><stop offset=".6" stopColor="#2a1f73" /><stop offset="1" stopColor="#120d3a" /></radialGradient>
@@ -87,6 +90,7 @@ export default function Mascot() {
                 <ellipse cx="80" cy="93.5" rx="4.6" ry="3.2" fill="#4a2c1a" />
                 <path d="M74.5 99.5 Q80 104.5 85.5 99.5" fill="none" stroke="#4a2c1a" strokeWidth="2" strokeLinecap="round" />
               </g>
+              <ellipse cx="80" cy="64" rx="44" ry="7" fill="#8a5a2b" opacity=".18" />
               <g data-hat="">
                 <path d="M37 58 C37 20 123 20 123 58 Z" fill="url(#kou-hat)" />
                 <rect x="73" y="24" width="14" height="32" rx="7" fill="#fff3b0" opacity=".85" />

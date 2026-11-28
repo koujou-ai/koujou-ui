@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Banner, Button, CounterLabel, Heading, Label, ProgressBar, SegmentedControl, Text, TextInput, ToggleSwitch } from "@primer/react";
-import { ChevronDownIcon, ChevronRightIcon, ProjectIcon, SearchIcon, WorkflowIcon } from "@primer/octicons-react";
+import { ChevronDownIcon, ChevronRightIcon, ListOrderedIcon, ProjectIcon, SearchIcon, WorkflowIcon } from "@primer/octicons-react";
 import Issue from "./Issue.jsx";
+import Next from "./Next.jsx";
 import Tree from "./Tree.jsx";
 import { STATUS_LABEL, statusColor } from "./theme.js";
 import { Agents, Budget, STATUSES, STATUS_TITLES, fluid, statusOf, store } from "./util.jsx";
@@ -133,6 +134,7 @@ function Progress({ e }) {
   );
 }
 
+const MODES = ["board", "tree", "next"];
 const SHOWS = [["open", "Show open"], ["closed", "Show closed"], ["all", "Show all"]];
 
 export default function Board({ p }) {
@@ -143,7 +145,7 @@ export default function Board({ p }) {
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState(null);
   const modeKey = "mode:" + p.path;
-  const [mode, setModeRaw] = useState(() => (store.get(modeKey, "board") === "tree" ? "tree" : "board"));
+  const [mode, setModeRaw] = useState(() => (MODES.includes(store.get(modeKey, "board")) ? store.get(modeKey, "board") : "board"));
   const setMode = (m) => fluid(() => { setModeRaw(m); store.set(modeKey, m); });
   const epics = p.epics || [];
   const grouped = view === "grouped";
@@ -191,9 +193,10 @@ export default function Board({ p }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: 16, flex: 1, minHeight: 0 }}>
       <div style={{ ...row, gap: 16, flexWrap: "wrap", flexShrink: 0 }}>
-        <SegmentedControl aria-label="View" size="small" onChange={(n) => setMode(n ? "tree" : "board")}>
+        <SegmentedControl aria-label="View" size="small" onChange={(n) => setMode(MODES[n])}>
           <SegmentedControl.Button selected={mode === "board"} leadingVisual={ProjectIcon}>Board</SegmentedControl.Button>
           <SegmentedControl.Button selected={mode === "tree"} leadingVisual={WorkflowIcon}>Tree</SegmentedControl.Button>
+          <SegmentedControl.Button selected={mode === "next"} leadingVisual={ListOrderedIcon}>Next</SegmentedControl.Button>
         </SegmentedControl>
         {mode === "board" && (
           <SegmentedControl aria-label="Which epics" size="small" onChange={(n) => setShow(SHOWS[n][0])}>
@@ -218,7 +221,11 @@ export default function Board({ p }) {
           description={asks.map((a, i) => <span key={a.id}>{i ? " · " : ""}<Id>{a.id}</Id> {a.title} <i>({a.why})</i></span>)} />
       )}
       {p.error && <Banner title="Could not read beads" variant="critical" description={p.error} />}
-      {mode === "tree" ? (
+      {mode === "next" ? (
+        <main className="kou-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+          <Next p={p} query={query} open={setDetail} />
+        </main>
+      ) : mode === "tree" ? (
         <main className="kou-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
           <Tree p={p} show={showing} setShow={setShow} query={query} open={setDetail} />
         </main>
