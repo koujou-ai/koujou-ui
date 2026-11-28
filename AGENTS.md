@@ -117,7 +117,7 @@ This project is delivered through the software factory. The project profile is [
 
 ## System design
 
-_As built at `4c5dccc` · updated 2026-11-27_
+_As built at `3b66a11` · updated 2026-11-27_
 
 ### Purpose
 A local, read-only kanban of the beads projects registered on this machine, so the owner can watch koujou factory runs (columns, live agents, budgets, what waits on them).
@@ -126,8 +126,8 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 | Component | Responsibility | Where |
 |---|---|---|
 | CLI and HTTP server | Registry (add/remove/discover), `data.json` snapshot (4 s cache), static page, background/LaunchAgent lifecycle, terminal view | `server/cli.js` |
-| Board data | One `bd export` per project → cards in columns, live agents, epic budgets | `server/data.js` |
-| Page | React single page: project tabs, epic filter, seven columns, Projects dialog; polls `data.json` every 5 s | `web/src/App.jsx`, `web/src/styles.css` → `dist/` |
+| Board data | One `bd export` per project → cards (beads status, factory column and stage), epics with children, stats, live agents, epic budgets | `server/data.js` |
+| Page | React, hash-routed: home list of projects with stats, filter, Add picker (folder browser + workspace finds) and inline Remove (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, five beads-status columns and expandable epic cards (`Board.jsx`); polls `data.json` every 5 s | `web/src/` → `dist/` |
 
 ### Data model
 - Registry: `$KOUJOU_STATE/projects` (one absolute path a line, any existing folder, beads or not; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
@@ -135,7 +135,8 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 
 ### Key flows
 1. **Refresh:** page → `GET /data.json` → `snapshot()` → `projectData()` per registered project → JSON.
-2. **Add a project:** Projects dialog → `GET /api/discover` → `POST /api/projects/add` → registry file.
+2. **Add a project:** Add picker → `GET /api/browse` (or `GET /api/discover`) → `POST /api/projects/add` → registry file.
+3. **Open a project:** home row → `#/p/<encoded path>` → `Board` renders that project from the same `data.json`.
 
 ### Interfaces
 - `GET /data.json` `{generated, columns, titles, projects:[{name, path, beads, error?, stats, cards, asks, epics}]}`: `beads:false` (no `.beads/`) has `stats:null` and empty lists; `stats {open, in_progress, blocked, deferred, closed, waiting, agents, updated}` over all non-epic issues; each card adds `status` (beads status: hooked→in_progress, pinned→open, open with an unclosed blocker→blocked) and `stage` (`built|merged|awaiting merge|PR merged|deployed|null`); `epics` holds every epic with `status, priority, children:[{id, title, status}], done, total` (and `budget` when in progress)
@@ -149,7 +150,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 
 ### Decisions that constrain changes
 - No server dependencies; `dist/` committed so a git install needs no build.
-- Columns, time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
+- The page's columns are beads statuses; the factory columns (`column` on each card) remain for `koujou-ui tui`. Time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
 
 ### In progress
 - none
