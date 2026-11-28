@@ -1,3 +1,4 @@
+import { Box, Chip, CircularProgress } from "@mui/material";
 // Small helpers shared by the page's views.
 export const REFRESH_MS = 5000;
 
@@ -49,11 +50,21 @@ export const statusOf = (x) => (STATUSES.includes(x?.status) ? x.status : LEGACY
 
 export function Agents({ list }) {
   return (list || []).map((a, i) => (
-    <span key={i} className={"agent" + (a.over ? " over" : "")}>{a.role} {a.min}m{a.over ? " · over box" : ""}</span>
+    <Chip key={i} size="small" variant="outlined" color={a.over ? "error" : "success"} label={`${a.role} ${a.min}m${a.over ? " · over box" : ""}`} />
   ));
 }
 
 export function Budget({ b }) {
   if (!b) return null;
-  return <span className={"budget" + (b.over ? " over" : "")}>{b.agents}/{b.agentBudget} agents · {b.hours}/{b.hourBudget}h{b.over ? " · over budget" : ""}</span>;
+  return <Chip size="small" variant="outlined" color={b.over ? "error" : "default"}
+    label={`${b.agents}/${b.agentBudget} agents · ${b.hours}/${b.hourBudget}h${b.over ? " · over budget" : ""}`} />;
+}
+
+// Shown until the first data.json arrives, so a slow first load is never a blank page.
+export function Loading() {
+  return (
+    <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
+      <CircularProgress aria-label="Loading" />
+    </Box>
+  );
 }

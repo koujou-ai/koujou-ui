@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { Alert, AppBar, Box, Breadcrumbs, CssBaseline, Link, ThemeProvider, Toolbar, Typography } from "@mui/material";
 import AddProject from "./AddProject.jsx";
 import Board from "./Board.jsx";
 import Home from "./Home.jsx";
-import { REFRESH_MS, get, route } from "./util.jsx";
+import { theme } from "./theme.js";
+import { Loading, REFRESH_MS, get, route } from "./util.jsx";
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -29,26 +31,35 @@ export default function App() {
   useEffect(() => { document.title = p ? `${p.name} · Koujou board` : "Koujou board"; }, [p?.name]);
 
   return (
-    <>
-      <header>
-        <div className="top">
-          <nav className="crumbs">
-            {where.page === "home" ? <h1>Projects</h1> : (
-              <h1><a href="#/">Projects</a><span className="sep">/</span>{p ? p.name : where.path.split("/").pop()}</h1>
-            )}
-          </nav>
-          <span className="spacer" />
-          <span className="meta">{down ? "board server not reachable" : data ? `updated ${new Date(data.generated).toLocaleTimeString()} · refreshes every 5s` : "loading…"}</span>
-        </div>
-      </header>
-      {where.page === "home" ? (
-        <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
-      ) : !data ? null : p ? (
-        <Board key={p.path} p={p} />
-      ) : (
-        <div className="empty">{where.path} is not on the board. <a href="#/">Back to Projects</a></div>
-      )}
-      <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} home={home} />
-    </>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+        <AppBar position="static">
+          <Toolbar variant="dense" sx={{ gap: 2, flexWrap: "wrap" }}>
+            <Breadcrumbs aria-label="breadcrumb" sx={{ color: "inherit", flex: 1 }}>
+              {where.page === "home"
+                ? <Typography variant="h6" component="h1" color="inherit">Projects</Typography>
+                : <Link href="#/" color="inherit" underline="hover" variant="h6">Projects</Link>}
+              {where.page !== "home" && (
+                <Typography variant="h6" component="h1" color="inherit">{p ? p.name : where.path.split("/").pop()}</Typography>
+              )}
+            </Breadcrumbs>
+            <Typography variant="caption">
+              {down ? "board server not reachable" : data ? `updated ${new Date(data.generated).toLocaleTimeString()} · refreshes every 5s` : "loading…"}
+            </Typography>
+          </Toolbar>
+        </AppBar>
+        {where.page === "home" ? (
+          <Home projects={ps} home={home} loaded={!!data} onAdd={() => setAdding(true)} refresh={refresh} />
+        ) : !data ? <Loading /> : p ? (
+          <Board key={p.path} p={p} />
+        ) : (
+          <Box sx={{ p: 2 }}>
+            <Alert severity="info">{where.path} is not on the board. <Link href="#/">Back to Projects</Link></Alert>
+          </Box>
+        )}
+        <AddProject open={adding} onClose={() => setAdding(false)} refresh={refresh} home={home} />
+      </Box>
+    </ThemeProvider>
   );
 }
