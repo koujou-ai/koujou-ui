@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 // grid is drawn when the OS asks for reduced motion.
 const HUES = ["#2da44e", "#3fb950", "#0969da", "#218bff", "#54aeff", "#e16f24", "#e3b341", "#8250df", "#a475f9", "#e85aad"];
 const rnd = (n) => Math.floor(Math.random() * n);
-const HOLD = 260, SHRINK = 700;
+const HOLD = 195, SHRINK = 525;
 // cubic-bezier(.3, .41, .04, 1.01), close enough: fast at first, long soft tail.
 const ease = (u) => 1 - Math.pow(1 - u, 3.2);
 export const stillMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
