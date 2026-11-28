@@ -23,8 +23,10 @@ const LABEL = "dev.koujou.board";
 // ---------- registry ----------
 const lines = (f) => { try { return readFileSync(f, "utf8").split("\n").map((s) => s.trim()).filter(Boolean); } catch { return []; } };
 const hasBeads = (p) => existsSync(join(p, ".beads"));
+const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
 const save = (f, items) => { mkdirSync(STATE, { recursive: true }); writeFileSync(f, items.map((i) => i + "\n").join("")); };
-export const projects = () => [...new Set(lines(REG))].filter(hasBeads);
+// Any folder may be on the board; one with no .beads/ shows as such. Folders that no longer exist drop off.
+export const projects = () => [...new Set(lines(REG))].filter(isDir);
 const expand = (p) => resolve(p.replace(/^~(?=$|\/)/, homedir()));
 
 export function add(paths) {
@@ -32,7 +34,7 @@ export function add(paths) {
   const said = [];
   for (const raw of paths) {
     const p = expand(raw);
-    if (!hasBeads(p)) said.push(`  skip  ${p} (no .beads/)`);
+    if (!isDir(p)) said.push(`  skip  ${p} (not a folder)`);
     else if (have.includes(p)) said.push(`  ok    ${p}`);
     else { have.push(p); said.push(`  added ${p}`); }
   }
@@ -74,11 +76,22 @@ export function snapshot(force = false) {
   if (!force && cache.body && Date.now() - cache.at < 4000) return cache.body;
   const out = { generated: new Date().toISOString(), columns: COLUMNS, titles: TITLES, projects: [] };
   for (const p of projects()) {
+    if (!hasBeads(p)) { out.projects.push({ name: basename(p), path: p, beads: false, stats: null, cards: [], asks: [], epics: [] }); continue; }
     try { out.projects.push(projectData(p, basename(p))); }
-    catch (e) { out.projects.push({ name: basename(p), path: p, error: String(e.message || e).slice(0, 300), cards: [], asks: [], epics: [] }); }
+    catch (e) { out.projects.push({ name: basename(p), path: p, beads: true, error: String(e.message || e).slice(0, 300), stats: null, cards: [], asks: [], epics: [] }); }
   }
   cache = { at: Date.now(), body: JSON.stringify(out) };
   return cache.body;
+}
+
+// The subfolders of a folder, for the page's folder picker: directories only, dot-folders hidden, beads ones marked.
+export function browse(raw) {
+  const p = expand(raw || "~");
+  const names = readdirSync(p);
+  const dirs = names.filter((n) => !n.startsWith(".")).map((n) => ({ name: n, path: join(p, n) }))
+    .filter((d) => isDir(d.path)).map((d) => ({ ...d, beads: hasBeads(d.path) }))
+    .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.name.localeCompare(b.name));
+  return { path: p, parent: p === dirname(p) ? null : dirname(p), home: homedir(), dirs };
 }
 
 // ---------- server ----------
@@ -90,10 +103,21 @@ export function serve(port) {
       res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" });
       res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
     };
+    // Only the board's own name: a DNS-rebinding page (attacker.example resolved to 127.0.0.1) would otherwise be
+    // same-origin with the board and could send X-Koujou without a preflight. Any port, for the Vite dev proxy.
+    const host = String(req.headers.host || "").replace(/:\d+$/, "").toLowerCase();
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(host)) return send(403, { error: "forbidden host" });
     const url = new URL(req.url, "http://localhost");
     if (req.method === "GET") {
       if (url.pathname === "/data.json") return send(200, snapshot());
       if (url.pathname === "/api/discover") return send(200, { workspaces: workspaces(), found: discover() });
+      if (url.pathname === "/api/browse") {
+        // Lists folders anywhere on the machine, so it needs the page's own header like the writes do.
+        if (req.headers["x-koujou"] !== "1") return send(403, { error: "forbidden" });
+        const raw = url.searchParams.get("path") || "~";
+        if (!isDir(expand(raw))) return send(400, { error: `not a readable folder: ${expand(raw)}` });
+        try { return send(200, browse(raw)); } catch { return send(400, { error: `not a readable folder: ${expand(raw)}` }); }
+      }
       const file = join(DIST, url.pathname === "/" ? "index.html" : url.pathname);
       if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) {
         return send(404, existsSync(join(DIST, "index.html")) ? "not found" : "the page is not built: run `npm run build`", "text/plain");
@@ -109,7 +133,17 @@ export function serve(port) {
       req.on("end", () => {
         let body;
         try { body = JSON.parse(raw || "{}"); } catch { return send(400, { error: "bad json" }); }
-        if (url.pathname === "/api/projects/add") add([String(body.path || "")]);
+        if (!body || typeof body !== "object") return send(400, { error: "bad json" });
+        // The registry files are one path a line: a path with a line break would write a second entry.
+        const paths = [body.path, ...(Array.isArray(body.workspaces) ? body.workspaces : [])];
+        if (paths.some((x) => /[\r\n]/.test(String(x ?? "")))) {
+          return send(400, { error: "a path may not contain a line break" });
+        }
+        if (url.pathname === "/api/projects/add") {
+          const p = expand(String(body.path || ""));
+          if (!body.path || !isDir(p)) return send(400, { error: `not a folder: ${body.path ? p : ""}` });
+          add([p]);
+        }
         else if (url.pathname === "/api/projects/remove") remove(String(body.path || ""));
         else if (url.pathname === "/api/workspaces") save(WS, (body.workspaces || []).map((w) => String(w).trim()).filter(Boolean).map(expand));
         else return send(404, { error: "not found" });

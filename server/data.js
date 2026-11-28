@@ -43,6 +43,30 @@ export function column(issue, epic) {
   return epic?.status === "in_progress" ? "active" : "backlog";
 }
 
+// The issue's beads status, as the project kanban shows it: hooked counts as in progress, pinned as open, and an open
+// issue with a blocker that is not closed is blocked.
+export function status(issue, byId = new Map()) {
+  const s = issue.status === "hooked" ? "in_progress" : issue.status === "pinned" ? "open" : issue.status;
+  if (s !== "open") return s;
+  const blocked = (issue.dependencies || []).some((dep) => {
+    if (dep.type !== "blocks" || dep.depends_on_id === issue.id) return false;
+    const on = byId.get(dep.depends_on_id);
+    return on && on.status !== "closed";
+  });
+  return blocked ? "blocked" : "open";
+}
+
+// The furthest stage koujou has stamped on the issue, or null.
+export function stage(issue) {
+  const m = issue.metadata || {};
+  if (m.deployed_at) return "deployed";
+  if (m.pr_merged_at) return "PR merged";
+  if ((issue.labels || []).includes("factory:awaiting-merge")) return "awaiting merge";
+  if (m.merged_at) return "merged";
+  if (m.built_at) return "built";
+  return null;
+}
+
 // Agents marked live by `koujou spawned --role` (metadata agent_live = "role@time,…"), less those whose stage has
 // since been stamped.
 export function liveAgents(meta = {}, now = Date.now()) {
@@ -91,6 +115,32 @@ export function projectData(path, name, now = Date.now()) {
   }
   const cards = [];
   const epics = new Map();
+  const stats = { open: 0, in_progress: 0, blocked: 0, deferred: 0, closed: 0, waiting: 0, agents: 0, updated: null };
+  let newest = null;
+  for (const d of issues) {
+    const labels = d.labels || [];
+    const st = status(d, byId);
+    stats.agents += liveAgents(d.metadata, now).length;
+    for (const t of [ts(d.updated_at), ts(d.closed_at)]) if (t && (newest === null || t > newest)) newest = t;
+    if (d.issue_type === "epic") {
+      epics.set(d.id, { id: d.id, title: d.title || "", status: st, priority: num(d.priority ?? 9),
+                        agents: liveAgents(d.metadata, now), counts: Object.fromEntries(COLUMNS.map((c) => [c, 0])),
+                        children: [], done: 0, total: 0 });
+      continue;
+    }
+    if (st in stats) stats[st] += 1;
+    if (d.status !== "closed" && labels.some((l) => HELD.includes(l))) stats.waiting += 1;
+  }
+  stats.updated = newest === null ? null : new Date(newest).toISOString();
+  for (const d of issues) {
+    const e = epics.get(parent.get(d.id));
+    if (!e) continue;
+    const st = status(d, byId);
+    e.children.push({ id: d.id, title: d.title || "", status: st });
+    e.total += 1;
+    if (st === "closed") e.done += 1;
+  }
+  for (const e of epics.values()) e.children.sort((a, b) => a.id.localeCompare(b.id));
   for (const d of issues) {
     const labels = d.labels || [];
     if (d.issue_type === "epic" || labels.includes("factory:run")) continue;
@@ -99,6 +149,7 @@ export function projectData(path, name, now = Date.now()) {
     if (col === "closed" && !(ts(d.closed_at) && now - ts(d.closed_at) < RECENT_MS)) continue;
     cards.push({
       id: d.id, title: d.title || "", type: d.issue_type || "", priority: num(d.priority ?? 9), column: col,
+      status: status(d, byId), stage: stage(d),
       epic: epic?.id ?? null,
       held: d.status === "closed" ? [] : labels.filter((l) => HELD.includes(l)).map((l) => l.replace("factory:", "")),
       tags: labels.filter((l) => ["security", "review", "qa", "factory:deferred", "factory:awaiting-merge"].includes(l))
@@ -106,13 +157,7 @@ export function projectData(path, name, now = Date.now()) {
       agents: liveAgents(d.metadata, now),
       updated: d.closed_at || d.updated_at,
     });
-    if (epic) {
-      if (!epics.has(epic.id)) {
-        epics.set(epic.id, { id: epic.id, title: epic.title || "", status: epic.status,
-                             agents: liveAgents(epic.metadata, now), counts: Object.fromEntries(COLUMNS.map((c) => [c, 0])) });
-      }
-      epics.get(epic.id).counts[col] += 1;
-    }
+    if (epics.has(epic?.id)) epics.get(epic.id).counts[col] += 1;
   }
   for (const e of epics.values()) {
     if (e.status !== "in_progress") continue;
@@ -122,7 +167,7 @@ export function projectData(path, name, now = Date.now()) {
   cards.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   const rank = { in_progress: 0, open: 1 };
   return {
-    name, path, cards,
+    name, path, beads: true, stats, cards,
     asks: cards.filter((c) => c.held.length).map((c) => ({ id: c.id, title: c.title, why: c.held.join(", ") })),
     epics: [...epics.values()].sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2) || a.id.localeCompare(b.id)),
   };
