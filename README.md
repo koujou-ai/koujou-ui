@@ -1,6 +1,6 @@
 # koujou-ui
 
-A live kanban of every [beads](https://github.com/steveyegge/beads) project on your machine, in the browser or the terminal. Built for the [koujou software factory](https://github.com/rummykhan/koujou), and works with any beads tracker.
+A live kanban of every [beads](https://github.com/steveyegge/beads) project on your machine, in the browser or the terminal. Built for the [koujou software factory](https://github.com/koujou-ai/koujou), and works with any beads tracker.
 
 Each project's issues are cards in seven columns:
 
@@ -21,7 +21,7 @@ Stuck work and anything waiting on you is flagged on its card and listed at the 
 Needs Node 18+ and `bd` on the PATH.
 
 ```bash
-git clone https://github.com/rummykhan/koujou-ui && cd koujou-ui
+git clone https://github.com/koujou-ai/koujou-ui && cd koujou-ui
 npm install -g .                   # puts `koujou-ui` on your PATH; no build, no dependencies
 # or run it in place, without installing: node server/cli.js start
 
