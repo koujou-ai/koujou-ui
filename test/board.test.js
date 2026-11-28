@@ -210,3 +210,28 @@ test("kou-live: a spinner marks what is being worked on: an in-progress or agent
   const idle = make("open", 0);
   for (const mode of ["board", "tree", "next"]) assert.equal(spins(render(idle, { ["mode:" + P]: mode })), 0, `spinner in ${mode} with nothing being worked on`);
 });
+
+test("kou-md: bead text renders as Markdown without injecting HTML", async () => {
+  const { build } = await import("esbuild");
+  const dir = mkdtempSync(join(tmpdir(), "kou-md-"));
+  try {
+    const entry = join(dir, "entry.jsx");
+    writeFileSync(entry, `import { renderToString } from "react-dom/server";
+import Markdown from ${JSON.stringify(join(src, "Markdown.jsx"))};
+export const render = (text) => renderToString(<Markdown text={text} />);`);
+    const out = join(dir, "entry.cjs");
+    await build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", outfile: out, jsx: "automatic",
+      nodePaths: [join(root, "node_modules")], logLevel: "silent", define: { "process.env.NODE_ENV": '"production"' } });
+    const { render } = createRequire(import.meta.url)(out);
+    const html = render("Intro line\nsecond line\n\n## Success Criteria\n- One `command` runs **every** suite\n- [x] done item\n1. first\n2. second\n\n```\ncode <b>here</b>\n```\n<script>alert(1)</script> [docs](https://example.test/a) [bad](javascript:alert(1))");
+    assert.match(html, /<h4[^>]*>Success Criteria<\/h4>/, "## is not a heading");
+    assert.match(html, /<ul[\s\S]*<li[\s\S]*<code[^>]*>command<\/code>[\s\S]*<strong>every<\/strong>/, "list, inline code or bold missing");
+    assert.match(html, /type="checkbox"[^>]*checked/, "task box missing");
+    assert.match(html, /<ol[\s\S]*first[\s\S]*second/, "numbered list missing");
+    assert.match(html, /Intro line<br\/>second line/, "a single line break was lost");
+    assert.match(html, /<pre[^>]*>code &lt;b&gt;here&lt;\/b&gt;/, "code fence missing or not escaped");
+    assert.doesNotMatch(html, /<script>/, "raw HTML was injected");
+    assert.match(html, /href="https:\/\/example\.test\/a"/, "http link missing");
+    assert.doesNotMatch(html, /href="javascript:/, "a javascript: link was made clickable");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

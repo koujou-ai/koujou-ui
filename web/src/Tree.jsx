@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
 import { Button, CounterLabel, Label, SegmentedControl, TreeView } from "@primer/react";
 import { BlockedIcon, BugIcon, ClockIcon, FoldIcon, IssueClosedIcon, IssueOpenedIcon, MilestoneIcon, RepoIcon, SyncIcon, UnfoldIcon } from "@primer/octicons-react";
-import { STATUS_LABEL, statusColor } from "./theme.js";
+import { STATUS_LABEL, statusColor, typeLabel } from "./theme.js";
 import { STATUS_TITLES, Working, statusOf, store } from "./util.jsx";
 
 const STATUS_ICON = { open: IssueOpenedIcon, in_progress: SyncIcon, blocked: BlockedIcon, deferred: ClockIcon, closed: IssueClosedIcon };
 const mono = { fontFamily: "var(--fontStack-monospace, monospace)", fontSize: 12, color: "var(--fgColor-muted)", marginRight: 8 };
-const TYPE_LABEL = { epic: "done", bug: "danger", feature: "accent" };
 
 function icon(n) {
   const I = n.type === "epic" ? MilestoneIcon : n.type === "bug" ? BugIcon : STATUS_ICON[statusOf(n)] || IssueOpenedIcon;
@@ -72,7 +71,7 @@ export default function Tree({ p, show, setShow, query, open }) {
             {n.agents > 0 && <Label variant="success">{n.agents} agent{n.agents === 1 ? "" : "s"}</Label>}
             {n.waits?.length > 0 && <Label variant="attention">{`waits on ${n.waits.join(", ")}`}</Label>}
             {all.length > 0 && <CounterLabel>{all.filter((c) => statusOf(c) === "closed").length}/{all.length}</CounterLabel>}
-            <Label variant={TYPE_LABEL[n.type] || "secondary"}>{n.type}</Label>
+            <Label variant={typeLabel(n.type)}>{n.type}</Label>
             <Label variant={STATUS_LABEL[st]}>{STATUS_TITLES[st]}</Label>
           </span>
         </TreeView.TrailingVisual>
