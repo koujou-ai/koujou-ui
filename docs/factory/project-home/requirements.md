@@ -72,7 +72,7 @@ Acceptance:
 - Expanded state survives the 5-second refresh.
 
 ## Constraints
-- Lightweight: no new runtime dependencies on the server; no UI library added to the page (React stays the only one). Page bundle stays under 200 kB uncompressed.
+- Lightweight: no new runtime dependencies on the server. (Superseded 2026-11-27 by the owner: the page uses Material UI, no custom styling; bundle limit 600 kB, kou-cfp. The folder browser of R2 was replaced by a path field, PR #3.)
 - The server stays read-only on beads. New endpoints that read the filesystem require the `X-Koujou: 1` header. Binds 127.0.0.1 only.
 - The `koujou-ui tui` view and the `data.json` fields koujou relies on keep working (existing tests pass).
 - Works in light and dark (the page's existing theme variables).

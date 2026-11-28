@@ -127,7 +127,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 |---|---|---|
 | CLI and HTTP server | Registry (add/remove/discover), `data.json` snapshot (4 s cache), static page, background/LaunchAgent lifecycle, terminal view | `server/cli.js` |
 | Board data | One `bd export` per project → cards (beads status, factory column and stage), epics with children, stats, live agents, epic budgets | `server/data.js` |
-| Page | React, hash-routed: home list of projects with stats, filter, Add picker (folder browser + workspace finds) and inline Remove (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, five beads-status columns and expandable epic cards (`Board.jsx`); polls `data.json` every 5 s | `web/src/` → `dist/` |
+| Page | React on Material UI (default look; `theme.js` only for light/dark from the OS and status colours; no hand-written CSS), hash-routed, a spinner until the first data: home list of projects with stats, filter, Add dialog (path field + workspace finds) and inline Remove (`Home.jsx`, `AddProject.jsx`); project kanban `#/p/<path>` with breadcrumbs, five beads-status columns and expandable epic cards (`Board.jsx`); polls `data.json` every 5 s | `web/src/` → `dist/` |
 
 ### Data model
 - Registry: `$KOUJOU_STATE/projects` (one absolute path a line, any existing folder, beads or not; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
@@ -135,7 +135,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 
 ### Key flows
 1. **Refresh:** page → `GET /data.json` → `snapshot()` → `projectData()` per registered project → JSON.
-2. **Add a project:** Add picker → `GET /api/browse` (or `GET /api/discover`) → `POST /api/projects/add` → registry file.
+2. **Add a project:** Add dialog → a typed path, or one from `GET /api/discover` → `POST /api/projects/add` → registry file.
 3. **Open a project:** home row → `#/p/<encoded path>` → `Board` renders that project from the same `data.json`.
 
 ### Interfaces
@@ -149,7 +149,8 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 | `bd` CLI | reading issues | PATH | a throwaway beads project |
 
 ### Decisions that constrain changes
-- No server dependencies; `dist/` committed so a git install needs no build.
+- No server dependencies; `dist/` committed so a git install needs no build. The page's libraries (React, MUI, emotion) are dev dependencies, since they only reach `dist/`.
+- The owner does not want custom styling: use MUI components and its defaults, not bespoke CSS.
 - The page's columns are beads statuses; the factory columns (`column` on each card) remain for `koujou-ui tui`. Time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
 
 ### In progress
