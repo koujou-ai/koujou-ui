@@ -47,6 +47,7 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
   const [q, setQ] = useState("");
   const [removing, setRemoving] = useState(null);
   const [err, setErr] = useState("");
+  const [leaving, setLeaving] = useState("");
   const sorted = [...projects].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   const needle = q.trim().toLowerCase();
   const shown = needle ? sorted.filter((p) => `${p.name}\n${p.path}\n${tilde(p.path, home)}`.toLowerCase().includes(needle)) : sorted;
@@ -54,8 +55,12 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
     const p = removing;
     setRemoving(null);
     if (gesture !== "confirm") return;
-    const r = await post("/api/projects/remove", { path: p.path });
-    if (r.error) setErr(r.error); else { setErr(""); refresh(); }
+    // The row stays, dimmed and spinning, until the board's next snapshot no longer has it.
+    setLeaving(p.path);
+    try {
+      const r = await post("/api/projects/remove", { path: p.path });
+      if (r.error) setErr(r.error); else { setErr(""); await refresh(); }
+    } finally { setLeaving(""); }
   };
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
@@ -77,12 +82,12 @@ export default function Home({ projects, home, loaded, onAdd, refresh }) {
         <div className="kou-in" style={{ border: "1px solid var(--borderColor-default)", borderRadius: 8, boxShadow: "var(--shadow-resting-small)", background: "var(--bgColor-default)" }}>
           <ActionList showDividers>
             {shown.map((p) => (
-              <ActionList.LinkItem key={p.path} href={projectHref(p.path)}>
+              <ActionList.LinkItem key={p.path} href={projectHref(p.path)} aria-busy={leaving === p.path} style={leaving === p.path ? { opacity: 0.5 } : undefined}>
                 <ActionList.LeadingVisual>{p.stats?.agents > 0 || p.stats?.in_progress > 0 ? <Working label="work is in progress in this project" /> : <RepoIcon />}</ActionList.LeadingVisual>
                 <span style={{ fontWeight: 600, color: "var(--fgColor-accent)", marginRight: 8 }}>{p.name}</span>
                 <Text size="small" style={muted}>{tilde(p.path, home)}</Text>
                 <ActionList.Description variant="block"><Stats p={p} /></ActionList.Description>
-                <ActionList.TrailingAction label={`Remove ${p.name} from the board`} icon={TrashIcon}
+                <ActionList.TrailingAction label={`Remove ${p.name} from the board`} icon={TrashIcon} loading={leaving === p.path}
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRemoving(p); }} />
               </ActionList.LinkItem>
             ))}
