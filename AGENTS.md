@@ -130,7 +130,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 | Page | React single page: project tabs, epic filter, seven columns, Projects dialog; polls `data.json` every 5 s | `web/src/App.jsx`, `web/src/styles.css` → `dist/` |
 
 ### Data model
-- Registry: `$KOUJOU_STATE/projects` (one absolute path a line; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
+- Registry: `$KOUJOU_STATE/projects` (one absolute path a line, any existing folder, beads or not; `koujou init` appends) and `$KOUJOU_STATE/workspaces` (folders searched for `.beads/`).
 - Issues: read from each project's beads; nothing is stored by the board.
 
 ### Key flows
@@ -138,8 +138,8 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 2. **Add a project:** Projects dialog → `GET /api/discover` → `POST /api/projects/add` → registry file.
 
 ### Interfaces
-- `GET /data.json` `{generated, columns, titles, projects:[{name, path, cards, asks, epics, error?}]}`
-- `GET /api/discover`, `POST /api/projects/add|remove {path}`, `POST /api/workspaces {workspaces}` (POST needs `X-Koujou: 1`)
+- `GET /data.json` `{generated, columns, titles, projects:[{name, path, beads, error?, stats, cards, asks, epics}]}`: `beads:false` (no `.beads/`) has `stats:null` and empty lists; `stats {open, in_progress, blocked, deferred, closed, waiting, agents, updated}` over all non-epic issues; each card adds `status` (beads status: hooked→in_progress, pinned→open, open with an unclosed blocker→blocked) and `stage` (`built|merged|awaiting merge|PR merged|deployed|null`); `epics` holds every epic with `status, priority, children:[{id, title, status}], done, total` (and `budget` when in progress)
+- `GET /api/discover`, `GET /api/browse?path=` (`{path, parent, home, dirs:[{name, path, beads}]}`), `POST /api/projects/add|remove {path}` (add: any existing folder, else 400), `POST /api/workspaces {workspaces}` (POST and browse need `X-Koujou: 1`)
 - CLI: `koujou-ui start|stop|status|install|uninstall|tui|add|remove|list|workspace|serve`
 
 ### External dependencies

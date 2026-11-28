@@ -30,7 +30,7 @@ koujou-ui install        # keep it always running: a macOS LaunchAgent or a Linu
 koujou-ui tui            # the same board in the terminal, refreshing every 5 seconds
 ```
 
-Add projects from the page (**Projects…** lists every folder with a `.beads/` under your workspace folders, three levels deep) or from the shell:
+Add projects from the page or from the shell. Any existing folder can be added; one without a `.beads/` shows on the board with a note to run `koujou init`. On the page, **Add** opens a folder browser starting at your home directory (folders holding a `.beads/` are marked) and lists the beads projects found under your workspace folders, three levels deep.
 
 ```bash
 koujou-ui add ~/code/app ~/code/api
