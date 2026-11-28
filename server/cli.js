@@ -5,13 +5,15 @@
 //   koujou-ui tui [<project>] [--once]       the same columns in the terminal, refreshing every 5 seconds
 //   koujou-ui add <path>... | remove <path> | list | workspace [<dir>...]
 //   koujou-ui serve [--port N]               run in the foreground
+//   koujou-ui demo [--port N]                a board of made-up projects under a throwaway home (default port 8790)
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { homedir, platform } from "node:os";
+import { homedir, platform, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { COLUMNS, ISSUE_ID, TITLES, issueDetail, projectData } from "./data.js";
+import { seed } from "./demo.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, "..", "dist");
@@ -265,6 +267,19 @@ async function main(argv) {
     case "list": return console.log(projects().join("\n") || "no projects on the board (add <path>)");
     case "workspace": if (rest.length) save(WS, rest.map(expand)); return console.log(workspaces().join("\n"));
     case "serve": mkdirSync(STATE, { recursive: true }); writeFileSync(PIDF, `${process.pid} ${port}`); serve(port); return;
+    case "demo": {
+      // Its own state and its own home, so the real board and real paths are never involved; gone when it stops.
+      const root = mkdtempSync(join(tmpdir(), "koujou-ui-demo-"));
+      console.log("building three demo projects…");
+      const { home, state } = seed(root);
+      const p = pi >= 0 ? port : 8790;
+      console.log(`demo board: http://127.0.0.1:${p}  (ctrl-c to stop; it leaves nothing behind)`);
+      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", "--port", String(p)],
+                          { stdio: "inherit", env: { ...process.env, HOME: home, KOUJOU_STATE: state } });
+      const end = () => { child.kill(); rmSync(root, { recursive: true, force: true }); process.exit(0); };
+      process.on("SIGINT", end); process.on("SIGTERM", end);
+      return new Promise((done) => child.on("exit", () => { rmSync(root, { recursive: true, force: true }); done(); }));
+    }
     case "tui": return tui(rest.find((a) => a !== "--once"), rest.includes("--once"));
     case "install": {
       const said = install(port);
