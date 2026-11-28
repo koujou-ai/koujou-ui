@@ -36,9 +36,9 @@ Built for the [koujou software factory](https://github.com/koujou-ai/koujou) (*k
 
 <p align="center"><img alt="The queue: now, up next by priority, blocked" src="docs/screenshots/next.png" width="900"></p>
 
-**Details.** Click any card or row for the whole bead: fields, times, its epic, children and dependencies (each a click away), the metadata koujou stamped on it, and its comments.
+**Details.** Click any card or row for the whole bead: fields, times, its epic, children and dependencies (each a click away, with Back to retrace your steps), the metadata koujou stamped on it, and its comments. Text is shown as Markdown, or Raw exactly as stored.
 
-<p align="center"><img alt="A bead's details: status, times, its epic, description and metadata" src="docs/screenshots/details.png" width="900"></p>
+<p align="center"><img alt="A bead's details: status, times, children and its description as Markdown" src="docs/screenshots/details.png" width="900"></p>
 
 A spinner marks whatever is being worked on: a task in progress or with an agent on it, its epic, and its project on the home page.
 
