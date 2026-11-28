@@ -84,7 +84,7 @@ test("kou-l0r: Show open | Show closed | Show all, default open, filters the Epi
   assert.doesNotMatch(html, /label="Epic"|All epics/, "old epic dropdown still present");
 });
 
-test("kou-l0r: group by epic shows one section per shown epic with five lanes, then No epic", async () => {
+test("kou-l0r: group by epic shows one section per shown epic with five lanes, then Unknown tasks", async () => {
   const render = await renderer();
   const html = render(project, { ["view:" + P]: "grouped" });
   assert.match(html, /Group by epic/);
@@ -93,7 +93,7 @@ test("kou-l0r: group by epic shows one section per shown epic with five lanes, t
   assert.equal(heads.length, 2, `sections: ${heads.join(" | ")}`);
   assert.match(heads[0], /d-ep1/);
   assert.match(heads[0], /Live epic/);
-  assert.match(heads[1], /No epic/);
+  assert.match(heads[1], /Unknown tasks/);
   const ls = lanes(html);
   assert.deepEqual(ls.map((l) => l[0]), [...["Open", "In progress", "Blocked", "Deferred", "Closed"], ...["Open", "In progress", "Blocked", "Deferred", "Closed"]]);
   assert.match(ls[1][1], /Child B/);
@@ -101,6 +101,34 @@ test("kou-l0r: group by epic shows one section per shown epic with five lanes, t
   assert.match(ls[5][1], /Loose task/);
   for (const [, h] of ls) assert.doesNotMatch(h, /Child C/, "a hidden epic's child shown");
   const shownAll = render(project, { ["view:" + P]: "grouped", ["show:" + P]: "all" });
-  assert.equal([...shownAll.matchAll(/<h3/g)].length, 3, "Show all should give both epics and No epic");
+  assert.equal([...shownAll.matchAll(/<h3/g)].length, 3, "Show all should give both epics and Unknown tasks");
   assert.match(shownAll, /Finished epic/);
+});
+
+test("kou-nest: a parent epic's section holds its sub-epics' tasks; Unknown tasks holds only tasks with no epic", async () => {
+  const render = await renderer();
+  const nested = {
+    ...project,
+    epics: [
+      { id: "n-top", title: "Parent epic", status: "open", priority: 1, done: 1, total: 1, children: [{ id: "n-sub", title: "Sub epic", status: "closed" }] },
+      { id: "n-sub", title: "Sub epic", status: "closed", priority: 1, done: 1, total: 1, children: [{ id: "n-t", title: "Sub task", status: "closed" }] },
+    ],
+    cards: [
+      { id: "n-t", title: "Sub task", status: "closed", epic: "n-sub", priority: 1 },
+      { id: "n-x", title: "Loose task", status: "open", epic: null, priority: 2 },
+    ],
+  };
+  const html = render(nested, { ["view:" + P]: "grouped" });
+  const heads = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+  assert.equal(heads.length, 2, `sections: ${heads.join(" | ")}`);
+  assert.match(heads[0], /Parent epic/);
+  assert.match(heads[1], /Unknown tasks/);
+  const ls = lanes(html);
+  assert.match(ls[4][1], /Sub task/, "sub-epic's task missing from the parent's Closed lane");
+  assert.match(ls[4][1], />n-sub</, "sub-epic task should name its epic");
+  for (const [, h] of ls.slice(5)) assert.doesNotMatch(h, /Sub task/, "sub-epic task leaked into Unknown tasks");
+  assert.match(ls[5][1], /Loose task/);
+  // Shown together, the sub-epic gets its own section and the task is not repeated under the parent.
+  const all = render(nested, { ["view:" + P]: "grouped", ["show:" + P]: "all" });
+  assert.equal((all.match(/Sub task/g) || []).length, 1, "task repeated across sections");
 });
