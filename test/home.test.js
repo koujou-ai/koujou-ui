@@ -5,7 +5,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
-import { status, stage } from "../server/data.js";
+import * as data from "../server/data.js";
+const { status, stage } = data;
 
 let hasBd = true;
 try { execFileSync("bd", ["version"], { stdio: "ignore" }); } catch { hasBd = false; }
