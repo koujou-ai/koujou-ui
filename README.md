@@ -1,20 +1,44 @@
-# koujou-ui
+<h1 align="center">koujou-ui</h1>
 
-A live kanban of every [beads](https://github.com/steveyegge/beads) project on your machine, in the browser or the terminal. Built for the [koujou software factory](https://github.com/koujou-ai/koujou), and works with any beads tracker.
+<p align="center">
+  A live board of every <a href="https://github.com/steveyegge/beads">beads</a> project on your machine:<br>
+  a kanban, a dependency tree and a what's-next queue, in the browser or the terminal.
+</p>
 
-Each project's issues are cards in seven columns:
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2da44e"></a>
+  <img alt="Node 18+" src="https://img.shields.io/badge/node-%E2%89%A5%2018-339933?logo=node.js&logoColor=white">
+  <img alt="Server dependencies: none" src="https://img.shields.io/badge/server%20dependencies-none-0969da">
+  <img alt="React 19" src="https://img.shields.io/badge/react-19-61dafb?logo=react&logoColor=white">
+  <img alt="Design system: Primer" src="https://img.shields.io/badge/design%20system-Primer-8250df?logo=github&logoColor=white">
+  <img alt="Tracker: beads" src="https://img.shields.io/badge/tracker-beads-e16f24">
+  <img alt="Platforms: macOS and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-6e7781">
+  <a href="https://github.com/koujou-ai/koujou-ui/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-bf3989"></a>
+</p>
 
-| Column | A card is here when |
-|---|---|
-| **Backlog** | it is open and not part of an epic being built |
-| **Active** | it is open, in an epic that is in progress (queued for the current run) |
-| **In progress** | it is in progress and not built yet |
-| **Code review** | it is built (`built_at`), landed on the epic branch (`merged_at`) or waiting for its pull request (`factory:awaiting-merge`) |
-| **Merged** | its pull request is merged (`pr_merged_at`) |
-| **Deployed** | the deploy carrying it is verified (`deployed_at`) |
-| **Closed** | it was closed in the last 7 days |
+<p align="center"><img alt="The home page: every project with its status bar, counts and agents working" src="docs/screenshots/home.png" width="900"></p>
 
-Stuck work and anything waiting on you is flagged on its card and listed at the top. For an epic in progress, the bar shows its budget (agents and hours used against the budget) and any agent still live, red once it is past its time box. The stamps are the metadata koujou writes as work moves; any tool that writes the same keys gets the same columns.
+Built for the [koujou software factory](https://github.com/koujou-ai/koujou) (*koujou*, 工場, is Japanese for factory), and works with any beads tracker. It only reads your beads; nothing is stored by the board.
+
+## What you get
+
+**Home.** Every project you added, with a status bar, counts per status, how many agents are working on it and what is waiting on you. Add any folder; remove one with a click.
+
+**Board.** An Epics lane, then one lane per beads status: Open, In progress, Blocked, Deferred, Closed. Show open, closed or all epics, or group the lanes by epic. Each lane scrolls on its own.
+
+<p align="center"><img alt="The board: an Epics lane and one lane per beads status" src="docs/screenshots/board.png" width="900"></p>
+
+**Tree.** Every bead under its parent, collapsed until you open it: what it is (epic, task, bug, feature), its status, how many of its children are closed and what it still waits on.
+
+<p align="center"><img alt="The tree: beads nested under their parents" src="docs/screenshots/tree.png" width="900"></p>
+
+**Next.** The queue: what is being worked on, then what is ready to start, numbered in the order it will be picked (priority, then id), then what is blocked and on what.
+
+<p align="center"><img alt="The queue: now, up next by priority, blocked" src="docs/screenshots/next.png" width="900"></p>
+
+**Details.** Click any card or row for the whole bead: fields, times, its epic, children and dependencies (each a click away), the metadata koujou stamped on it, and its comments.
+
+Light and dark follow your system. All motion stops when your system asks for reduced motion.
 
 ## Use
 
@@ -27,10 +51,10 @@ npm install -g .                   # puts `koujou-ui` on your PATH; no build, no
 
 koujou-ui start          # http://127.0.0.1:8787, in the background
 koujou-ui install        # keep it always running: a macOS LaunchAgent or a Linux systemd user unit
-koujou-ui tui            # the same board in the terminal, refreshing every 5 seconds
+koujou-ui tui            # the board in the terminal, refreshing every 5 seconds
 ```
 
-Add projects from the page or from the shell. Any existing folder can be added; one without a `.beads/` shows on the board with a note to run `koujou init`. On the page, **Add** opens a folder browser starting at your home directory (folders holding a `.beads/` are marked) and lists the beads projects found under your workspace folders, three levels deep.
+Add projects from the page or from the shell. Any existing folder can be added; one without a `.beads/` shows on the board with a note to run `koujou init`. On the page, **Add** takes a folder's path and lists the beads projects found under your workspace folders, three levels deep.
 
 ```bash
 koujou-ui add ~/code/app ~/code/api
@@ -40,20 +64,41 @@ koujou-ui list | remove <path> | status | stop | uninstall
 
 `--port N` (or `KOUJOU_BOARD_PORT`) changes the port. The list of projects is kept in `~/.koujou/projects` (`KOUJOU_STATE` moves it), the same file `koujou init` adds to.
 
+## With the koujou factory
+
+The factory stamps metadata on each bead as work moves, and the board shows it:
+
+| On the board | Comes from |
+|---|---|
+| A card's stage tag: built, merged, awaiting merge, PR merged, deployed | `built_at`, `merged_at`, `factory:awaiting-merge`, `pr_merged_at`, `deployed_at` |
+| Agents working, and an agent past its time box in red | `agent_live` |
+| An epic's budget: agents and hours used against the budget | `agent_runs`, `agent_budget`, `time_budget_h`, `claimed_at` |
+| Waiting on you | the labels `factory:needs-user` and `factory:stuck` |
+
+Any tool that writes the same keys gets the same board. The terminal view (`koujou-ui tui`) sorts cards into the factory's seven columns: backlog, active, in progress, code review, merged, deployed, closed.
+
 ## How it works
 
-- `server/`: Node with no dependencies. It reads each project with one `bd export`, sorts the issues into columns (`server/data.js`) and serves the page and `/data.json` on 127.0.0.1 only. The page polls every 5 seconds.
-- `web/`: a small React app built with Vite into `dist/`. `dist/` is committed, so installing from git needs no build step: run `npm run build` and commit it with any change under `web/`.
-- It only reads beads. The page can change the list of projects; those requests need a custom header, so another website cannot make them.
+- `server/`: Node with no dependencies. It reads each project with one `bd export`, works out statuses, epics and stats (`server/data.js`) and serves the page and `/data.json` on 127.0.0.1 only. The page polls every 5 seconds.
+- `web/`: a React app on [Primer](https://primer.style), GitHub's design system, built with Vite into `dist/`. `dist/` is committed, so installing from git needs no build step: run `npm run build` and commit it with any change under `web/`.
+- It only reads beads. The page can change the list of projects and read one bead in full; those requests need a custom header and the board's own host name, so another website cannot make them.
 
 ## Develop
 
 ```bash
 npm install
 npm run dev            # Vite on :5173, proxying to a board on :8787
-npm test               # column rules, budget, live agents, and the server against a real beads project
+npm test               # status rules, budget, live agents, the server against a real beads project, the rendered page
 ```
+
+The screenshots above show made-up demo projects.
+
+## Contact
+
+Rehan Manzoor · [rehan_manzoor@outlook.com](mailto:rehan_manzoor@outlook.com)
+
+Issues and pull requests are welcome at [koujou-ai/koujou-ui](https://github.com/koujou-ai/koujou-ui).
 
 ## License
 
-MIT
+[MIT](LICENSE)
