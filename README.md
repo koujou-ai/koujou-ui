@@ -16,7 +16,7 @@
   <a href="https://github.com/koujou-ai/koujou-ui/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-bf3989"></a>
 </p>
 
-<p align="center"><img alt="The home page: every project with its status bar, counts and agents working" src="docs/screenshots/home.png" width="900"></p>
+<p align="center"><img alt="Koujou UI home: every project with its status bar, counts and agents working" src="docs/screenshots/home.png" width="900"></p>
 
 Built for the [koujou software factory](https://github.com/koujou-ai/koujou) (*koujou*, 工場, is Japanese for factory), and works with any beads tracker. It only reads your beads; nothing is stored by the board.
 
@@ -37,6 +37,10 @@ Built for the [koujou software factory](https://github.com/koujou-ai/koujou) (*k
 <p align="center"><img alt="The queue: now, up next by priority, blocked" src="docs/screenshots/next.png" width="900"></p>
 
 **Details.** Click any card or row for the whole bead: fields, times, its epic, children and dependencies (each a click away), the metadata koujou stamped on it, and its comments.
+
+<p align="center"><img alt="A bead's details: status, times, its epic, description and metadata" src="docs/screenshots/details.png" width="900"></p>
+
+A spinner marks whatever is being worked on: a task in progress or with an agent on it, its epic, and its project on the home page.
 
 Light and dark follow your system. All motion stops when your system asks for reduced motion.
 
