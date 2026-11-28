@@ -46,7 +46,7 @@ Known gaps in the gate: the React page has no automated tests (only the server a
 
 ## Validation
 
-Start the server from the worktree (`KOUJOU_STATE=$(mktemp -d) node server/cli.js serve --port <p>`), make a throwaway beads project (`koujou demo <dir>`: epics, a live agent, blocked tasks, an ask, closed work), add it through the page, and use the page in Playwright. For screenshots that go in the repository, also start the server with `HOME=<tmp dir>` and put the demo projects under it, so paths read `~/code/<name>`.
+Start the server from the worktree (`KOUJOU_STATE=$(mktemp -d) node server/cli.js serve --port <p>`), run `node server/cli.js demo --port <free port>` from the worktree: three made-up projects (epics, live agents, blocked tasks, an ask, closed work) under a throwaway home and state, so paths read `~/code/<name>` and nothing real is on screen; it removes them when stopped. Use the page in Playwright. For a single project of your own shape, `koujou demo <dir>` and a temp `KOUJOU_STATE`.
 Never use: the real `~/.koujou` registry for add/remove tests (it is the owner's live board list).
 
 ## Test map

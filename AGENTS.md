@@ -7,6 +7,7 @@ A live kanban of every beads project on the machine, for the koujou factory. Pub
 | Path | What it is |
 |---|---|
 | `server/cli.js` | The command (`koujou-ui start|stop|status|install|uninstall|tui|add|remove|list|workspace|serve`) and the HTTP server on 127.0.0.1:8787. Node, no dependencies |
+| `server/demo.js` | `koujou-ui demo`: seeds three made-up projects under a throwaway home and state, served on their own port |
 | `server/data.js` | Reads a project with one `bd export` and sorts its issues into the seven columns; live agents and budget, computed the way koujou does |
 | `web/` | The React page, built by Vite into `dist/` |
 | `dist/` | The built page. **Committed**, so installing from git needs no build |
@@ -141,7 +142,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 ### Interfaces
 - `GET /data.json` `{generated, columns, titles, projects:[{name, path, beads, error?, stats, cards, asks, epics}]}`: `beads:false` (no `.beads/`) has `stats:null` and empty lists; `stats {open, in_progress, blocked, deferred, closed, waiting, agents, updated}` over all non-epic issues; each card adds `status` (beads status: hooked→in_progress, pinned→open, open with an unclosed blocker→blocked) and `stage` (`built|merged|awaiting merge|PR merged|deployed|null`); `nodes` holds every issue lightly (`id, title, type, status, priority, parent, waits, agents`) for the tree; `epics` holds every epic with `status, priority, children:[{id, title, status}], done, total` (and `budget` when in progress)
 - `GET /api/discover`, `GET /api/browse?path=` (`{path, parent, home, dirs:[{name, path, beads}]}`), `POST /api/projects/add|remove {path}` (add: any existing folder, else 400), `POST /api/workspaces {workspaces}`, `GET /api/issue?path=&id=` (`{issue, children, comments}` for one issue of a board project: `bd show`, `bd list --parent`, `bd comments`; read-only) (POST, browse and issue need `X-Koujou: 1`)
-- CLI: `koujou-ui start|stop|status|install|uninstall|tui|add|remove|list|workspace|serve`
+- CLI: `koujou-ui start|stop|status|install|uninstall|tui|add|remove|list|workspace|serve|demo`
 
 ### External dependencies
 | Service | Used for | Configured by | Stand-in for tests |

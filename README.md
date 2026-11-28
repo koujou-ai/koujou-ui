@@ -56,6 +56,7 @@ npm install -g .                   # puts `koujou-ui` on your PATH; no build, no
 koujou-ui start          # http://127.0.0.1:8787, in the background
 koujou-ui install        # keep it always running: a macOS LaunchAgent or a Linux systemd user unit
 koujou-ui tui            # the board in the terminal, refreshing every 5 seconds
+koujou-ui demo           # try it on three made-up projects: http://127.0.0.1:8790, nothing of yours involved
 ```
 
 Add projects from the page or from the shell. Any existing folder can be added; one without a `.beads/` shows on the board with a note to run `koujou init`. On the page, **Add** takes a folder's path and shows what is on the board, each with a Remove. Nothing is searched for or suggested: the board holds what you added.
@@ -94,7 +95,7 @@ npm run dev            # Vite on :5173, proxying to a board on :8787
 npm test               # status rules, budget, live agents, the server against a real beads project, the rendered page
 ```
 
-The screenshots above show made-up demo projects.
+The screenshots above show the made-up projects of `koujou-ui demo`.
 
 ## Contact
 
