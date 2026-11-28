@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 // exactly where the pointer passes (each one solid, then shrinking into its own centre), and a 2x2 cluster in each
 // top corner whose cells light up in turn. 140 cells across, as wide as the page allows. Decorative; only the still
 // grid is drawn when the OS asks for reduced motion.
-const HUES = ["#5fed83", "#2da44e", "#8dd6ff", "#218bff", "#fb8f44", "#ffd33d", "#c297ff", "#a475f9", "#ff80c8"];
+const HUES = ["#2da44e", "#3fb950", "#0969da", "#218bff", "#54aeff", "#e16f24", "#e3b341", "#8250df", "#a475f9", "#e85aad"];
 const rnd = (n) => Math.floor(Math.random() * n);
 const HOLD = 260, SHRINK = 700;
 // cubic-bezier(.3, .41, .04, 1.01), close enough: fast at first, long soft tail.
@@ -68,8 +68,8 @@ function Trail({ cell }) {
 
 // [column, row, colour, always lit]
 const CORNERS = {
-  left: [[0, 0, "#5fed83", true], [1, 0, "#2da44e", false], [1, 1, "#c297ff", false], [0, 1, "#8dd6ff", false]],
-  right: [[0, 0, "#fb8f44", false], [1, 0, "#ffd33d", false], [1, 1, "#8dd6ff", false], [0, 1, "#2da44e", true]],
+  left: [[0, 0, "#3fb950", true], [1, 0, "#2da44e", false], [1, 1, "#a475f9", false], [0, 1, "#54aeff", false]],
+  right: [[0, 0, "#e16f24", false], [1, 0, "#e3b341", false], [1, 1, "#54aeff", false], [0, 1, "#2da44e", true]],
 };
 function Corner({ side, cell }) {
   return (
