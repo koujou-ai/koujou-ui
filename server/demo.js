@@ -63,7 +63,14 @@ export function seed(root) {
   bd("dep", "add", id.a3, id.a1); bd("dep", "add", id.b2, id.b1);
   bd("update", id.e1, "--claim", "--set-metadata", `claimed_at=${now}`, "--set-metadata", "agent_budget=12", "--set-metadata", "time_budget_h=5");
   bd("update", id.a1, "--claim", "--set-metadata", `built_at=${now}`, "--set-metadata", `merged_at=${now}`, "--set-metadata", "agent_runs=2");
-  for (const k of ["a2", "a4"]) bd("update", id[k], "--claim", "--set-metadata", `agent_live=builder@${now}`, "--set-metadata", "agent_runs=1");
+  const brief = { a2: "Keep the chosen theme in local storage and read it on load", a4: "Set the theme before first paint so the page stops flashing" };
+  for (const k of ["a2", "a4"]) bd("update", id[k], "--claim", "--set-metadata", `agent_live=builder@${now}`, "--set-metadata", "agent_runs=1",
+    "--set-metadata", `agent_brief=${JSON.stringify({ [`builder@${now}`]: brief[k] })}`);
+  const ago = (m) => new Date(Date.now() - m * 60000).toISOString().replace(/\.\d+Z$/, "Z");
+  bd("update", id.a1, "--set-metadata", `agent_log=${JSON.stringify([
+    { role: "builder", brief: "Build the theme toggle in settings", start: ago(95), end: ago(52), outcome: "done" },
+    { role: "reviewer", brief: "Review the toggle against its criteria", start: ago(50), end: ago(31), outcome: "fail" },
+    { role: "builder", brief: "Fix the reviewer's two findings", start: ago(30), end: ago(12), outcome: "done", resumed: true }])}`);
   bd("close", id.a5, "-r", "shipped");
   bd("update", id.l3, "--status", "deferred");
   const paths = [join(code, "aurora")];

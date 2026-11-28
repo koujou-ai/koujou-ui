@@ -67,9 +67,17 @@ export function stage(issue) {
   return null;
 }
 
+// A metadata value holding JSON (beads keeps it as a string); anything unreadable is the empty value.
+function json(v, empty) {
+  let got = v;
+  if (typeof v === "string") { try { got = JSON.parse(v); } catch { return empty; } }
+  return got && typeof got === "object" && Array.isArray(got) === Array.isArray(empty) ? got : empty;
+}
+
 // Agents marked live by `koujou spawned --role` (metadata agent_live = "role@time,…"), less those whose stage has
-// since been stamped.
+// since been stamped, each with what it is for when `--for` gave it a brief (agent_brief, keyed by "role@time").
 export function liveAgents(meta = {}, now = Date.now()) {
+  const briefs = json(meta.agent_brief, {});
   return String(meta.agent_live || "").split(",").filter(Boolean).flatMap((part) => {
     const [role, at] = part.split("@");
     const t = ts(at);
@@ -78,8 +86,27 @@ export function liveAgents(meta = {}, now = Date.now()) {
     if (done && done >= t) return [];
     const min = Math.floor((now - t) / 60000);
     const box = BOX[role] ?? 60;
-    return [{ role, min, box, over: min > box, since: new Date(t).toISOString() }];
+    const brief = typeof briefs[part] === "string" && briefs[part] ? { brief: briefs[part] } : {};
+    return [{ role, min, box, over: min > box, since: new Date(t).toISOString(), ...brief }];
   });
+}
+
+// The agents that have finished on an issue, the way `koujou times` lists them: the agent_log entries ({role, brief,
+// start, end, outcome, resumed?}), then any agent still in agent_live whose stage was stamped after it started.
+export function agentLog(meta = {}) {
+  const briefs = json(meta.agent_brief, {});
+  const log = json(meta.agent_log, []).filter((e) => e && typeof e === "object" && typeof e.role === "string")
+    .map((e) => ({ role: e.role, brief: String(e.brief || ""), start: e.start || null, end: e.end || null,
+                   outcome: String(e.outcome || ""), resumed: !!e.resumed }));
+  const have = new Set(log.map((e) => `${e.role}@${e.start}`));
+  for (const part of String(meta.agent_live || "").split(",").filter(Boolean)) {
+    const [role, at] = part.split("@");
+    const end = meta[DONE_STAMP[role]];
+    if (ts(at) && ts(end) && ts(end) >= ts(at) && !have.has(part)) {
+      log.push({ role, brief: String(briefs[part] || ""), start: at, end, outcome: DONE_STAMP[role].replace("_at", ""), resumed: false });
+    }
+  }
+  return log;
 }
 
 function profileLimit(path, name) {
@@ -125,7 +152,7 @@ export function projectData(path, name, now = Date.now()) {
     for (const t of [ts(d.updated_at), ts(d.closed_at)]) if (t && (newest === null || t > newest)) newest = t;
     if (d.issue_type === "epic") {
       epics.set(d.id, { id: d.id, title: d.title || "", status: st, priority: num(d.priority ?? 9),
-                        agents: liveAgents(d.metadata, now), counts: Object.fromEntries(COLUMNS.map((c) => [c, 0])),
+                        agents: liveAgents(d.metadata, now), log: agentLog(d.metadata), counts: Object.fromEntries(COLUMNS.map((c) => [c, 0])),
                         children: [], done: 0, total: 0 });
       continue;
     }
@@ -156,6 +183,7 @@ export function projectData(path, name, now = Date.now()) {
       tags: labels.filter((l) => ["security", "review", "qa", "factory:deferred", "factory:awaiting-merge"].includes(l))
         .map((l) => l.replace("factory:", "")),
       agents: liveAgents(d.metadata, now),
+      log: agentLog(d.metadata),
       updated: d.closed_at || d.updated_at,
     });
     if (epics.has(epic?.id)) epics.get(epic.id).counts[col] += 1;
