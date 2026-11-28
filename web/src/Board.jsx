@@ -62,7 +62,7 @@ function EpicCard({ e, open, toggle }) {
           <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}><Budget b={e.budget} /><Agents list={e.agents} /></Stack>
         )}
         {children.length > 0 && (
-          <Button size="small" sx={{ mt: 0.5 }} aria-expanded={open} onClick={toggle}>{open ? "▾ hide" : "▸ show"} {children.length} children</Button>
+          <Button size="small" sx={{ mt: 0.5 }} aria-expanded={open} onClick={toggle}>{open ? "▾ hide" : "▸ show"} {children.length} {children.length === 1 ? "child" : "children"}</Button>
         )}
         {open && (
           <List dense disablePadding>
