@@ -97,7 +97,7 @@ function Column({ title, status, items, render }) {
 }
 
 const Lanes = ({ n, children }) => (
-  <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(240px, 1fr))`, gap: 1, alignItems: "start", overflowX: "auto" }}>{children}</Box>
+  <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(180px, 1fr))`, gap: 1, alignItems: "start", overflowX: "auto" }}>{children}</Box>
 );
 
 // Child cards by beads status; recently closed first in Closed.
@@ -113,7 +113,7 @@ const SHOW = { open: (e) => statusOf(e) !== "closed", closed: (e) => statusOf(e)
 function Progress({ e }) {
   const total = e.total ?? (e.children || []).length, done = e.done ?? 0;
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 160 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center", width: 200 }}>
       <LinearProgress variant="determinate" value={total ? Math.round((done / total) * 100) : 0} sx={{ flex: 1 }} aria-label={`${done} of ${total} children closed`} />
       <Typography variant="caption" color="text.secondary">{done}/{total}</Typography>
     </Stack>
@@ -153,14 +153,22 @@ export default function Board({ p }) {
   }
   const q = query.toLowerCase();
   const epicCard = (e) => <EpicCard key={"e:" + e.id} e={e} open={expanded.includes(e.id)} toggle={() => toggle(e.id)} />;
-  const card = (showEpic) => (c) => <IssueCard key={c.id} c={c} showEpic={showEpic} />;
+  const card = (showEpic) => (c) => <IssueCard key={c.id} c={c} showEpic={typeof showEpic === "function" ? showEpic(c) : showEpic} />;
   const statusLanes = (list, key, showEpic) => {
     const by = byStatus(list);
     return STATUSES.map((s) => <Column key={`${p.path}:${key}:${s}`} title={STATUS_TITLES[s]} status={s} items={by[s]} render={card(showEpic)} />);
   };
-  const known = new Set(epics.map((e) => e.id));
-  const loose = cards.filter((c) => !known.has(c.epic));
-  const hasLoose = (p.cards || []).some((c) => !known.has(c.epic));
+  // An epic can sit inside another epic; a task goes under its nearest shown epic, so a parent epic's section also
+  // holds its sub-epics' tasks. Tasks with no epic at all go under Unknown tasks.
+  const up = new Map();
+  for (const e of epics) for (const k of e.children || []) up.set(k.id, e.id);
+  const shownIds = new Set(shownEpics.map((e) => e.id));
+  const home = (c) => {
+    for (let id = c.epic, seen = 0; id && seen < 50; id = up.get(id), seen++) if (shownIds.has(id)) return id;
+    return null;
+  };
+  const loose = cards.filter((c) => !c.epic);
+  const hasLoose = (p.cards || []).some((c) => !c.epic);
   return (
     <Stack spacing={2} sx={{ p: 2, flex: 1 }}>
       <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
@@ -193,12 +201,13 @@ export default function Board({ p }) {
                 <Chip size="small" label={STATUS_TITLES[statusOf(e)]} />
                 <Progress e={e} />
               </Stack>
-              <Lanes n={STATUSES.length}>{statusLanes(cards.filter((c) => c.epic === e.id), e.id, false)}</Lanes>
+              <Lanes n={STATUSES.length}>{statusLanes(cards.filter((c) => home(c) === e.id), e.id, (c) => c.epic !== e.id)}</Lanes>
             </Stack>
           ))}
           {hasLoose && (
             <Stack spacing={1}>
-              <Typography variant="h6" component="h3">No epic</Typography>
+              <Typography variant="h6" component="h3">Unknown tasks</Typography>
+              <Typography variant="caption" color="text.secondary">tasks not in any epic</Typography>
               <Lanes n={STATUSES.length}>{statusLanes(loose, "", false)}</Lanes>
             </Stack>
           )}
