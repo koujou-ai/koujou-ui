@@ -103,6 +103,10 @@ export function serve(port) {
       res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" });
       res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
     };
+    // Only the board's own name: a DNS-rebinding page (attacker.example resolved to 127.0.0.1) would otherwise be
+    // same-origin with the board and could send X-Koujou without a preflight. Any port, for the Vite dev proxy.
+    const host = String(req.headers.host || "").replace(/:\d+$/, "").toLowerCase();
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(host)) return send(403, { error: "forbidden host" });
     const url = new URL(req.url, "http://localhost");
     if (req.method === "GET") {
       if (url.pathname === "/data.json") return send(200, snapshot());
@@ -130,6 +134,11 @@ export function serve(port) {
         let body;
         try { body = JSON.parse(raw || "{}"); } catch { return send(400, { error: "bad json" }); }
         if (!body || typeof body !== "object") return send(400, { error: "bad json" });
+        // The registry files are one path a line: a path with a line break would write a second entry.
+        const paths = [body.path, ...(Array.isArray(body.workspaces) ? body.workspaces : [])];
+        if (paths.some((x) => /[\r\n]/.test(String(x ?? "")))) {
+          return send(400, { error: "a path may not contain a line break" });
+        }
         if (url.pathname === "/api/projects/add") {
           const p = expand(String(body.path || ""));
           if (!body.path || !isDir(p)) return send(400, { error: `not a folder: ${body.path ? p : ""}` });

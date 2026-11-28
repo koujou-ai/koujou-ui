@@ -168,3 +168,31 @@ test("kou-y5h: epics lists every epic with its children, done, total and status"
   const lone = p.epics.find((x) => x.id === ids.lone);
   assert.deepEqual([lone.done, lone.total, lone.children], [0, 0, []]);
 });
+
+// fetch() will not let a test set Host, so these go through node:http.
+import { request } from "node:http";
+const raw = (method, path, headers, body) => new Promise((ok, no) => {
+  const u = new URL(base + path);
+  const r = request({ host: u.hostname, port: u.port, path: u.pathname + u.search, method, headers }, (res) => { res.resume(); res.on("end", () => ok(res.statusCode)); });
+  r.on("error", no); r.end(body);
+});
+
+test("kou-y5h: a request for another host name is refused (DNS rebinding), the board's own names are not", async () => {
+  const before = registry();
+  assert.equal(await raw("GET", "/api/browse?path=%2F", { Host: "attacker.example:8787", "X-Koujou": "1" }), 403);
+  assert.equal(await raw("POST", "/api/projects/add", { Host: "attacker.example", "X-Koujou": "1" }, JSON.stringify({ path: work })), 403);
+  assert.equal(await raw("GET", "/data.json", { Host: "attacker.example" }), 403);
+  assert.equal(registry(), before);
+  for (const h of ["127.0.0.1:1234", "localhost:5173", "[::1]:8787", "LOCALHOST"]) {
+    assert.equal(await raw("GET", "/api/browse?path=%2F", { Host: h, "X-Koujou": "1" }), 200, h);
+  }
+});
+
+test("kou-y5h: a path with a line break is refused and cannot write a second registry entry", async () => {
+  const before = registry();
+  mkdirSync(join(work, "x\n" + work), { recursive: true });
+  const r = await post("/api/projects/add", { path: join(work, "x\n" + work) });
+  assert.equal(r.status, 400);
+  assert.equal((await post("/api/workspaces", { workspaces: ["/tmp\n/Users"] })).status, 400);
+  assert.equal(registry(), before);
+});
