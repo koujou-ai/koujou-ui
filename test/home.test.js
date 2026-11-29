@@ -72,7 +72,10 @@ before(async () => {
   bd("dep", "add", ids.blocked, ids.kid);
   bd("close", ids.done);
   bd("close", ids.oldClosed);
-  bd("update", ids.hooked, "--status", "hooked", "--set-metadata", "agent_live=builder@" + new Date().toISOString());
+  const at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  bd("update", ids.hooked, "--status", "hooked", "--set-metadata", "agent_live=builder@" + at,
+     "--set-metadata", "agent_brief=" + JSON.stringify({ ["builder@" + at]: "build the hook" }),
+     "--set-metadata", "agent_log=" + JSON.stringify([{ role: "reviewer", brief: "first look", start: "2026-11-27T09:00:00Z", end: "2026-11-27T09:20:00Z", outcome: "fail" }]));
   bd("update", ids.deferred, "--status", "deferred");
   bd("update", ids.kid, "--set-metadata", "deployed_at=2026-11-27T10:00:00Z");
 });
@@ -228,4 +231,14 @@ test("kou-tree: nodes lists every issue with type, status, parent and the open i
   assert.deepEqual(by[ids.blocked].waits, [ids.kid]);
   assert.deepEqual(by[ids.kid].waits, []);
   assert.equal(by[ids.hooked].agents, 1);
+});
+
+test("kj-xfm.18: cards carry each live agent's brief and the finished agent log from beads; issues without them get none", { skip: !hasBd && "bd not installed" }, async () => {
+  const p = await demo();
+  const hooked = p.cards.find((c) => c.id === ids.hooked);
+  assert.equal(hooked.agents[0].brief, "build the hook");
+  assert.deepEqual(hooked.log, [{ role: "reviewer", brief: "first look", start: "2026-11-27T09:00:00Z", end: "2026-11-27T09:20:00Z", outcome: "fail", resumed: false }]);
+  const plainCard = p.cards.find((c) => c.id === ids.deferred);
+  assert.deepEqual([plainCard.agents, plainCard.log], [[], []]);
+  assert.deepEqual(p.epics.find((e) => e.id === ids.epic).log, []);
 });

@@ -254,3 +254,16 @@ test("kou-agents: Agents mode lists each live agent with its role, issue and tim
   assert.doesNotMatch(html, /role="tree"|Group by epic|Up next/);
   assert.match(render(project, { ["mode:" + P]: "agents" }), /No agent is working on this project right now/);
 });
+
+test("kj-xfm.18: Agents mode shows each live agent's brief and, per issue, the agents that finished and how", async () => {
+  const render = await renderer();
+  const log = [{ role: "builder", brief: "build the agent log", start: "2026-11-27T10:00:00Z", end: "2026-11-27T10:42:00Z", outcome: "done", resumed: false },
+               { role: "reviewer", brief: "", start: "2026-11-27T10:45:00Z", end: "2026-11-27T11:00:00Z", outcome: "fail", resumed: true }];
+  const proj = { ...project, stats: { agents: 1 },
+    cards: project.cards.map((c) => (c.id === "d-b" ? { ...c, agents: [{ role: "builder", min: 5, box: 60, over: false, brief: "fix what the reviewer found" }], log } : c)) };
+  const html = render(proj, { ["mode:" + P]: "agents" });
+  assert.match(html, /fix what the reviewer found/);
+  assert.match(html, />Finished</);
+  assert.match(html, /d-b[\s\S]*>done<[\s\S]*42m[\s\S]*build the agent log[\s\S]*>fail<[\s\S]*15m[\s\S]*\(resumed\)/);
+  assert.match(render(project, { ["mode:" + P]: "agents" }), /No agent has finished on this project yet/);
+});
