@@ -17,7 +17,7 @@ A live kanban of every beads project on the machine, for the koujou factory. Pub
 
 - The project list is `~/.koujou/projects` (`KOUJOU_STATE` moves it); `koujou init` appends to it.
 - Columns come from beads status, labels (`factory:awaiting-merge`, `factory:stuck`, `factory:needs-user`) and metadata koujou stamps: `built_at`, `merged_at`, `pr_merged_at`, `deployed_at`, `agent_live` (`role@time,…`), `agent_brief` (JSON `{"role@time": brief}`), `agent_log` (JSON `[{role, brief, start, end, outcome, resumed?}]`), `agent_runs`, `agent_budget`, `time_budget_h`, `claimed_at`, `waited_s`, `waiting_since`.
-- Time boxes (`BOX` in `server/data.js`) and the budget formula mirror `bin/koujou-spawned.py` and `bin/koujou-budget.py` in koujou.
+- Time boxes, stage stamps, the held and awaiting-merge labels and the budget formula's numbers are `server/contract.json`, a copy of koujou's `bin/contract.json`; `server/data.js` reads them from it. Never edit one alone: `test/contract.test.js` fails when the copy differs from koujou's file (found beside this checkout, through the linked `koujou`, or `KOUJOU_SRC`) and runs the contract's budget cases against `budget()`, as koujou's static check does against `koujou budget`.
 
 ## Rules
 
@@ -152,7 +152,7 @@ A local, read-only kanban of the beads projects registered on this machine, so t
 ### Decisions that constrain changes
 - No server dependencies; `dist/` committed so a git install needs no build. The page's libraries (React, Primer) are dev dependencies, since they only reach `dist/`.
 - The owner does not want custom styling: use the design system's components and tokens (Primer on this branch), not bespoke CSS. The page must be predictable: it shows and changes only what the owner asked for, and does not search, guess or suggest (the Add dialog once listed projects it found by itself, and was cut for it). The pixel factory and pixel paper on the home page are the hand-drawn pieces, asked for by the owner.
-- The page's columns are beads statuses; the factory columns (`column` on each card) remain for `koujou-ui tui`. Time boxes and budget mirror koujou (`bin/koujou-spawned.py`, `bin/koujou-budget.py`).
+- The page's columns are beads statuses; the factory columns (`column` on each card) remain for `koujou-ui tui`. Time boxes and budget come from `server/contract.json`, a copy of koujou's `bin/contract.json` held equal by `test/contract.test.js`.
 
 ### In progress
 - none

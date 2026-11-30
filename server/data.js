@@ -9,10 +9,16 @@ export const TITLES = {
   backlog: "Backlog", active: "Active", in_progress: "In progress", code_review: "Code review",
   merged: "Merged", deployed: "Deployed", closed: "Closed",
 };
+// What the board and koujou must agree on, a copy of koujou's bin/contract.json: test/contract.test.js fails when the
+// two differ and runs its budget cases against budget() below. Never edit the numbers here; change both files.
+export const CONTRACT = JSON.parse(readFileSync(new URL("./contract.json", import.meta.url), "utf8"));
 // Minutes each agent role may run before the board flags it (the koujou factory's time boxes).
-export const BOX = { builder: 60, reviewer: 30, "epic-review": 45, validator: 60, tester: 60, scout: 20, security: 30 };
-const DONE_STAMP = { builder: "built_at", reviewer: "reviewed_at", validator: "validated_at" };
-const HELD = ["factory:stuck", "factory:needs-user"];
+export const BOX = CONTRACT.boxes;
+const DONE_STAMP = CONTRACT.done_stamp;
+const HELD = CONTRACT.labels.held;
+const AWAITING_MERGE = CONTRACT.labels.awaiting_merge;
+const RUN = CONTRACT.labels.run;
+const B = CONTRACT.budget;
 const RECENT_MS = 7 * 24 * 3600 * 1000;
 
 const ts = (v) => { const t = Date.parse(v ?? ""); return Number.isNaN(t) ? null : t; };
@@ -38,7 +44,7 @@ export function column(issue, epic) {
   if (m.deployed_at) return "deployed";
   if (m.pr_merged_at) return "merged";
   if (issue.status === "in_progress") {
-    return m.built_at || m.merged_at || labels.includes("factory:awaiting-merge") ? "code_review" : "in_progress";
+    return m.built_at || m.merged_at || labels.includes(AWAITING_MERGE) ? "code_review" : "in_progress";
   }
   return epic?.status === "in_progress" ? "active" : "backlog";
 }
@@ -61,7 +67,7 @@ export function stage(issue) {
   const m = issue.metadata || {};
   if (m.deployed_at) return "deployed";
   if (m.pr_merged_at) return "PR merged";
-  if ((issue.labels || []).includes("factory:awaiting-merge")) return "awaiting merge";
+  if ((issue.labels || []).includes(AWAITING_MERGE)) return "awaiting merge";
   if (m.merged_at) return "merged";
   if (m.built_at) return "built";
   return null;
@@ -85,7 +91,7 @@ export function liveAgents(meta = {}, now = Date.now()) {
     const done = ts(meta[DONE_STAMP[role]]);
     if (done && done >= t) return [];
     const min = Math.floor((now - t) / 60000);
-    const box = BOX[role] ?? 60;
+    const box = BOX[role] ?? CONTRACT.default_box;
     const brief = typeof briefs[part] === "string" && briefs[part] ? { brief: briefs[part] } : {};
     return [{ role, min, box, over: min > box, since: new Date(t).toISOString(), ...brief }];
   });
@@ -116,13 +122,15 @@ function profileLimit(path, name) {
   } catch { return null; }
 }
 
-// The run's budget, the way `koujou budget` computes it.
-export function budget(path, epic, kids, now = Date.now()) {
+// The run's budget, the way `koujou budget` computes it (bin/koujou-budget.py, figures()). `limit` reads a profile
+// limit by name; the contract's budget cases pass their own.
+export function budget(path, epic, kids, now = Date.now(), limit = (name) => profileLimit(path, name)) {
   const meta = epic.metadata || {};
-  const planned = kids.filter((k) => k.issue_type !== "bug").length;
+  const planned = kids.filter((k) => !B.unplanned_types.includes(k.issue_type)
+    && !(k.labels || []).some((l) => B.unplanned_labels.includes(l))).length;
   const runs = kids.reduce((s, k) => s + num(k.metadata?.agent_runs), 0) + num(meta.agent_runs);
-  const agents = Math.floor(num(meta.agent_budget) || profileLimit(path, "max_agent_runs") || Math.max(10, 3 * planned));
-  const hours = num(meta.time_budget_h) || profileLimit(path, "time_budget_hours") || Math.max(4, planned);
+  const agents = Math.floor(num(meta.agent_budget) || limit(B.profile_agents) || Math.max(B.min_agents, B.agents_per_task * planned));
+  const hours = num(meta.time_budget_h) || limit(B.profile_hours) || Math.max(B.min_hours, B.hours_per_task * planned);
   const start = ts(meta.claimed_at) ?? ts(epic.started_at);
   const end = ts(epic.closed_at) ?? now;
   let worked = start ? (end - start) / 1000 - num(meta.waited_s) : 0;
@@ -171,7 +179,7 @@ export function projectData(path, name, now = Date.now()) {
   for (const e of epics.values()) e.children.sort((a, b) => a.id.localeCompare(b.id));
   for (const d of issues) {
     const labels = d.labels || [];
-    if (d.issue_type === "epic" || labels.includes("factory:run")) continue;
+    if (d.issue_type === "epic" || labels.includes(RUN)) continue;
     const epic = byId.get(parent.get(d.id));
     const col = column(d, epic);
     if (col === "closed" && !(ts(d.closed_at) && now - ts(d.closed_at) < RECENT_MS)) continue;
@@ -194,7 +202,7 @@ export function projectData(path, name, now = Date.now()) {
     e.budget = budget(path, byId.get(e.id), kids, now);
   }
   // Every issue, light, for the page's tree view: its parent (parent-child) and the open issues it waits on (blocks).
-  const nodes = issues.filter((d) => !(d.labels || []).includes("factory:run")).map((d) => ({
+  const nodes = issues.filter((d) => !(d.labels || []).includes(RUN)).map((d) => ({
     id: d.id, title: d.title || "", type: d.issue_type || "task", status: status(d, byId), priority: num(d.priority ?? 9),
     parent: byId.has(parent.get(d.id)) ? parent.get(d.id) : null,
     waits: (d.dependencies || []).filter((dep) => dep.type === "blocks" && dep.issue_id === d.id && byId.get(dep.depends_on_id)
