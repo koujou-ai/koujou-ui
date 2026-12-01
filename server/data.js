@@ -115,6 +115,14 @@ export function agentLog(meta = {}) {
   return log;
 }
 
+// The loop's park on an epic or run record (label factory:parked, metadata `parked`: {marker, arg, at, why}), or null:
+// koujou loop writes it when it stops working on a run until the owner answers. A closed issue is never parked.
+export function park(issue) {
+  if (issue.status === "closed" || !(issue.labels || []).includes(CONTRACT.labels.parked)) return null;
+  const v = json((issue.metadata || {})[CONTRACT.park.metadata], {});
+  return Object.fromEntries(CONTRACT.park.fields.map((k) => [k, typeof v[k] === "string" ? v[k] : ""]));
+}
+
 function profileLimit(path, name) {
   try {
     const m = readFileSync(join(path, "FACTORY.md"), "utf8").match(new RegExp("`?" + name + "`?\\s*:\\s*(\\d+(?:\\.\\d+)?)"));
@@ -160,7 +168,7 @@ export function projectData(path, name, now = Date.now()) {
     for (const t of [ts(d.updated_at), ts(d.closed_at)]) if (t && (newest === null || t > newest)) newest = t;
     if (d.issue_type === "epic") {
       epics.set(d.id, { id: d.id, title: d.title || "", status: st, priority: num(d.priority ?? 9),
-                        agents: liveAgents(d.metadata, now), log: agentLog(d.metadata), counts: Object.fromEntries(COLUMNS.map((c) => [c, 0])),
+                        agents: liveAgents(d.metadata, now), log: agentLog(d.metadata), parked: park(d), counts: Object.fromEntries(COLUMNS.map((c) => [c, 0])),
                         children: [], done: 0, total: 0 });
       continue;
     }
