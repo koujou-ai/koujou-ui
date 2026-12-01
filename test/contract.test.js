@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BOX, CONTRACT, budget } from "../server/data.js";
+import { BOX, CONTRACT, budget, park } from "../server/data.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -30,6 +30,15 @@ test("the board's copy of the contract is koujou's", (t) => {
 test("time boxes come from the contract", () => {
   assert.equal(BOX, CONTRACT.boxes);
   assert.ok(Object.values(BOX).every((m) => Number.isFinite(m) && m > 0));
+});
+
+test("a park is read from the label and metadata koujou loop writes; a closed or unlabelled issue has none", () => {
+  const meta = { parked: JSON.stringify({ marker: "STOP", arg: "over budget", at: "2026-11-29T10:00:00Z", why: "STOP over budget" }) };
+  assert.deepEqual(park({ status: "in_progress", labels: ["factory:parked"], metadata: meta }),
+    { marker: "STOP", arg: "over budget", at: "2026-11-29T10:00:00Z", why: "STOP over budget" });
+  assert.equal(park({ status: "closed", labels: ["factory:parked"], metadata: meta }), null);
+  assert.equal(park({ status: "in_progress", labels: [], metadata: meta }), null);
+  assert.deepEqual(park({ status: "open", labels: ["factory:parked"], metadata: { parked: "not json" } }), { marker: "", arg: "", at: "", why: "" });
 });
 
 for (const c of CONTRACT.budget_cases) {
